@@ -31,7 +31,7 @@ import {
   Youtube,
   type LucideIcon,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent, type ReactNode, type RefObject } from "react";
 import { z } from "zod";
 
 import academyImage from "@/assets/academy-learning-studio.jpg";
@@ -867,7 +867,7 @@ function ContactSection() {
     setErrors((current) => ({ ...current, [field]: undefined }));
   };
 
-  const onSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const result = contactSchema.safeParse(form);
     if (!result.success) {
@@ -994,7 +994,7 @@ function ContactInfo({ icon: Icon, label, value }: { icon: LucideIcon; label: st
   );
 }
 
-function FormField({ label, error, className, children }: { label: string; error?: string | undefined; className?: string | undefined; children: React.ReactNode }) {
+function FormField({ label, error, className, children }: { label: string; error?: string | undefined; className?: string | undefined; children: ReactNode }) {
   return (
     <label className={cn("block", className)}>
       <span className="mb-2 block text-sm font-extrabold text-foreground">{label}</span>
@@ -1019,11 +1019,11 @@ function FooterLinks({ title, links }: { title: string; links: string[] }) {
   );
 }
 
-function SectionEyebrow({ children, className }: { children: React.ReactNode; className?: string }) {
+function SectionEyebrow({ children, className }: { children: ReactNode; className?: string }) {
   return <p className={cn("mb-4 inline-flex rounded-full bg-brand-muted px-4 py-2 text-sm font-extrabold uppercase tracking-normal text-primary", className)}>{children}</p>;
 }
 
-function Reveal({ children, className, delay = 0 }: { children: React.ReactNode; className?: string; delay?: number }) {
+function Reveal({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
   const ref = useRef<HTMLDivElement>(null);
   const visible = useInView(ref);
   return (
@@ -1033,7 +1033,7 @@ function Reveal({ children, className, delay = 0 }: { children: React.ReactNode;
   );
 }
 
-function TiltCard({ children, className }: { children: React.ReactNode; className?: string }) {
+function TiltCard({ children, className }: { children: ReactNode; className?: string }) {
   const [style, setStyle] = useState<CSSProperties>({});
   const onMove = (event: MouseEvent<HTMLDivElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -1066,6 +1066,21 @@ function MagneticButton({ children, className, onClick, ...props }: ButtonProps)
     window.setTimeout(() => setRipples((current) => current.filter((ripple) => ripple.id !== id)), 620);
     onClick?.(event);
   };
+
+  if (props.asChild) {
+    return (
+      <Button
+        {...props}
+        onMouseMove={onMove}
+        onMouseLeave={() => setStyle({})}
+        onClick={handleClick}
+        style={style}
+        className={cn("transition-transform duration-200", className)}
+      >
+        {children}
+      </Button>
+    );
+  }
 
   return (
     <Button {...props} onMouseMove={onMove} onMouseLeave={() => setStyle({})} onClick={handleClick} style={style} className={cn("relative transition-transform duration-200", className)}>
@@ -1143,7 +1158,7 @@ function useActiveSection(ids: string[]) {
   return active;
 }
 
-function useInView<T extends Element>(ref: React.RefObject<T | null>) {
+function useInView<T extends Element>(ref: RefObject<T | null>) {
   const [visible, setVisible] = useState(false);
   useEffect(() => {
     const element = ref.current;
@@ -1174,7 +1189,7 @@ function useCounter(active: boolean | number, target: number, duration = 1200) {
   return value;
 }
 
-function useElementScrollProgress(ref: React.RefObject<HTMLElement | null>) {
+function useElementScrollProgress(ref: RefObject<HTMLElement | null>) {
   const [progress, setProgress] = useState(0);
   useEffect(() => {
     const update = () => {

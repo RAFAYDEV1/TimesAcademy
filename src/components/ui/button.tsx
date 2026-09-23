@@ -16,11 +16,18 @@ const buttonVariants = cva(
         secondary: "bg-secondary text-secondary-foreground shadow-sm hover:bg-secondary/80",
         ghost: "hover:bg-accent hover:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline",
+        academy:
+          "ripple-button rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/25 transition-all duration-300 hover:-translate-y-0.5 hover:bg-primary/90 hover:shadow-xl hover:shadow-primary/30",
+        academyDark:
+          "ripple-button rounded-full bg-secondary text-secondary-foreground shadow-lg transition-all duration-300 hover:-translate-y-0.5 hover:bg-secondary/90",
+        academyOutline:
+          "ripple-button rounded-full border border-primary/35 bg-background text-foreground shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary hover:bg-accent hover:text-accent-foreground",
       },
       size: {
         default: "h-9 px-4 py-2",
         sm: "h-8 rounded-md px-3 text-xs",
         lg: "h-10 rounded-md px-8",
+        xl: "h-12 px-7 text-sm sm:h-14 sm:px-9 sm:text-base",
         icon: "h-9 w-9",
       },
     },

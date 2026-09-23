@@ -330,28 +330,26 @@ function Navbar({ activeSection }: { activeSection: string }) {
 
       <div
         className={cn(
-          "grid border-t border-border bg-background/95 backdrop-blur-xl transition-all duration-300 lg:hidden",
-          isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
+          "overflow-hidden border-t border-border bg-background/95 backdrop-blur-xl transition-[max-height,opacity] duration-300 lg:hidden",
+          isOpen ? "max-h-[32rem] opacity-100" : "max-h-0 opacity-0",
         )}
       >
-        <div className="overflow-hidden">
-          <div className="academy-container flex flex-col gap-2 py-4">
-            {navItems.map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                onClick={() => setIsOpen(false)}
-                className="rounded-2xl px-4 py-3 text-sm font-bold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
-              >
-                {item.label}
-              </a>
-            ))}
-            <MagneticButton asChild variant="academy" size="lg" className="mt-2">
-              <a href="#contact" onClick={() => setIsOpen(false)}>
-                Enroll Now
-              </a>
-            </MagneticButton>
-          </div>
+        <div className="academy-container flex flex-col gap-2 py-4">
+          {navItems.map((item) => (
+            <a
+              key={item.href}
+              href={item.href}
+              onClick={() => setIsOpen(false)}
+              className="rounded-2xl px-4 py-3 text-sm font-bold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+            >
+              {item.label}
+            </a>
+          ))}
+          <MagneticButton asChild variant="academy" size="lg" className="mt-2">
+            <a href="#contact" onClick={() => setIsOpen(false)}>
+              Enroll Now
+            </a>
+          </MagneticButton>
         </div>
       </div>
     </header>
@@ -456,19 +454,20 @@ function Particles() {
 
 function FlipWords() {
   const words = ["Learn", "Create", "Grow", "Succeed"];
+  const [index, setIndex] = useState(0);
+
+  useEffect(() => {
+    const interval = window.setInterval(() => setIndex((value) => (value + 1) % words.length), 1800);
+    return () => window.clearInterval(interval);
+  }, [words.length]);
+
   return (
     <div className="mt-6 flex flex-wrap items-center gap-3 text-base font-bold text-muted-foreground sm:text-lg">
       <span>Your pathway to</span>
-      <span className="relative inline-grid h-10 min-w-32 place-items-center rounded-full bg-secondary px-5 text-secondary-foreground [perspective:900px]">
-        {words.map((word, index) => (
-          <span
-            key={word}
-            className="absolute text-primary"
-            style={{ animation: `flip-word ${words.length * 2.2}s ease-in-out infinite`, animationDelay: `${index * 2.2}s` }}
-          >
-            {word}
-          </span>
-        ))}
+      <span className="inline-grid h-10 min-w-32 place-items-center rounded-full bg-secondary px-5 text-secondary-foreground [perspective:900px]">
+        <span key={words[index]} className="text-primary animate-scale-in">
+          {words[index]}
+        </span>
       </span>
     </div>
   );

@@ -16,6 +16,7 @@ import {
   Facebook,
   FileSpreadsheet,
   GraduationCap,
+  Headphones,
   Instagram,
   Laptop,
   Languages,

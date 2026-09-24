@@ -77,7 +77,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "The Times Academy" },
-      { name: "description", content: "Academic coaching and future-ready skills training for Classes 1 to 10." },
+      { name: "description", content: "Academic coaching and future-ready skills training for Classes 1 to 12." },
       { name: "author", content: "The Times Academy" },
       { property: "og:title", content: "The Times Academy" },
       { property: "og:description", content: "Academic coaching, English language training, and professional digital skills under one roof." },

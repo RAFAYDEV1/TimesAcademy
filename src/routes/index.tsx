@@ -1,29 +1,39 @@
 import { createFileRoute } from "@tanstack/react-router";
 import {
   ArrowRight,
+  AudioLines,
   Award,
+  BookMarked,
   BookOpen,
   Bot,
   BriefcaseBusiness,
+  Brush,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Code2,
+  Database,
   Facebook,
   FileSpreadsheet,
   GraduationCap,
   Instagram,
   Laptop,
+  Languages,
   Mail,
   MapPin,
   Menu,
   MessageCircle,
+  MessagesSquare,
+  Mic2,
+  MonitorCog,
   MousePointer2,
   Palette,
+  PenLine,
   Phone,
   Quote,
   Send,
   Sparkles,
+  SpellCheck2,
   Star,
   Target,
   Users,
@@ -49,7 +59,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "The Times Academy offers Classes 1 to 10, English language training, and future-ready computer and professional skills.",
+          "The Times Academy offers Classes 1 to 12, English language training, and future-ready computer and professional skills.",
       },
       { property: "og:title", content: "The Times Academy | Learn Today. Lead Tomorrow." },
       {
@@ -75,13 +85,13 @@ const navItems = [
 ];
 
 const stats = [
-  { value: 10, suffix: "+", label: "Classes", icon: GraduationCap },
-  { value: 5, suffix: "+", label: "Professional Courses", icon: Laptop },
+  { value: 12, suffix: "+", label: "Classes", icon: GraduationCap },
+  { value: 15, suffix: "+", label: "Professional Courses", icon: Laptop },
   { value: 1000, suffix: "+", label: "Students", icon: Users },
   { value: 1, suffix: "", label: "Experienced Teachers", icon: Award, textValue: "Experienced" },
 ];
 
-const academicClasses = Array.from({ length: 10 }, (_, index) => {
+const academicClasses = Array.from({ length: 12 }, (_, index) => {
   const classNumber = index + 1;
   const isBoard = classNumber >= 9;
   return {
@@ -99,7 +109,18 @@ const academicClasses = Array.from({ length: 10 }, (_, index) => {
   };
 });
 
-const englishFeatures = ["Spoken English", "English Grammar", "Communication Skills", "Vocabulary", "Pronunciation"];
+const englishFeatures: Array<{ title: string; description: string; icon: LucideIcon }> = [
+  { title: "English Speaking", description: "Build fluency and confidence through guided speaking activities.", icon: Mic2 },
+  { title: "English Learning", description: "Develop practical language skills through clear, structured lessons.", icon: Languages },
+  { title: "Reading", description: "Improve comprehension, expression, and understanding of written English.", icon: BookOpen },
+  { title: "Writing", description: "Write clearer sentences, paragraphs, and everyday messages.", icon: PenLine },
+  { title: "Listening", description: "Strengthen understanding through focused listening and response practice.", icon: Headphones },
+  { title: "Speaking & Communication Skills", description: "Communicate ideas naturally, clearly, and confidently.", icon: MessagesSquare },
+  { title: "Grammar", description: "Use accurate grammar patterns in both spoken and written English.", icon: SpellCheck2 },
+  { title: "Vocabulary", description: "Learn useful words and phrases for study, work, and daily life.", icon: BookMarked },
+  { title: "Pronunciation", description: "Practice clear sounds, word stress, rhythm, and natural speech.", icon: AudioLines },
+  { title: "Conversation Practice", description: "Apply new skills in realistic, supportive conversations.", icon: MessageCircle },
+];
 
 const professionalCourses: Array<{
   title: string;
@@ -109,13 +130,6 @@ const professionalCourses: Array<{
   icon: LucideIcon;
 }> = [
   {
-    title: "Canva",
-    subtitle: "Graphic Design & Creative Content",
-    description: "Create polished posters, social media designs, and presentations with practical workflows.",
-    level: "Beginner Friendly",
-    icon: Palette,
-  },
-  {
     title: "MS Office",
     subtitle: "Word, Excel & Productivity Skills",
     description: "Build confident document, spreadsheet, presentation, and daily office productivity skills.",
@@ -123,11 +137,11 @@ const professionalCourses: Array<{
     icon: FileSpreadsheet,
   },
   {
-    title: "Web Designing",
-    subtitle: "HTML, CSS, JavaScript & Modern Websites",
-    description: "Learn the building blocks of modern websites through hands-on projects and practice.",
-    level: "Project Based",
-    icon: Code2,
+    title: "Canva",
+    subtitle: "Graphic Design & Creative Content",
+    description: "Create polished posters, social media designs, and presentations with practical workflows.",
+    level: "Beginner Friendly",
+    icon: Palette,
   },
   {
     title: "Generative AI",
@@ -137,17 +151,59 @@ const professionalCourses: Array<{
     icon: Bot,
   },
   {
+    title: "Information Technology (IT)",
+    subtitle: "Digital Systems & Technology Essentials",
+    description: "Understand computer systems, digital tools, networks, and essential technology concepts.",
+    level: "Core Technology",
+    icon: MonitorCog,
+  },
+  {
+    title: "Graphic Designing",
+    subtitle: "Visual Design & Creative Communication",
+    description: "Learn design principles, layouts, typography, branding, and practical creative workflows.",
+    level: "Creative Skills",
+    icon: Brush,
+  },
+  {
+    title: "Web Designing",
+    subtitle: "HTML, CSS, JavaScript & Modern Websites",
+    description: "Learn the building blocks of modern websites through hands-on projects and practice.",
+    level: "Project Based",
+    icon: Code2,
+  },
+  {
     title: "Freelancing",
     subtitle: "Online Work, Clients & Freelancing Skills",
     description: "Understand online platforms, client communication, service packaging, and work discipline.",
     level: "Career Ready",
     icon: BriefcaseBusiness,
   },
+  {
+    title: "Advanced Excel",
+    subtitle: "Formulas, Analysis & Reporting",
+    description: "Master advanced formulas, data analysis, dashboards, and efficient spreadsheet workflows.",
+    level: "Advanced Productivity",
+    icon: FileSpreadsheet,
+  },
+  {
+    title: "D.I.T (Diploma in Information Technology)",
+    subtitle: "Comprehensive Information Technology Diploma",
+    description: "Gain broad, career-focused knowledge across computing, software, office tools, and digital systems.",
+    level: "Diploma Program",
+    icon: Database,
+  },
+  {
+    title: "C.I.T (Certificate in Information Technology)",
+    subtitle: "Essential Information Technology Certificate",
+    description: "Build a practical foundation in computers, common software, internet use, and digital productivity.",
+    level: "Certificate Program",
+    icon: Laptop,
+  },
 ];
 
 const whyChoose = [
   { title: "Experienced Teachers", icon: Award },
-  { title: "Classes 1–10", icon: GraduationCap },
+  { title: "Classes 1–12", icon: GraduationCap },
   { title: "Practical Computer Skills", icon: Laptop },
   { title: "English Language Training", icon: BookOpen },
   { title: "Modern Learning Environment", icon: Sparkles },
@@ -157,7 +213,7 @@ const whyChoose = [
 ];
 
 const journey = ["Join", "Learn", "Practice", "Build Skills", "Gain Confidence", "Grow"];
-const horizontalHighlights = ["Academic", "English", "Canva", "MS Office", "Web Designing", "Generative AI", "Freelancing"];
+const horizontalHighlights = ["Academic", "English", ...professionalCourses.map((course) => course.title)];
 
 const teachers = [
   {
@@ -357,7 +413,7 @@ function Navbar({ activeSection }: { activeSection: string }) {
 }
 
 function HeroSection() {
-  const typed = useTypingLoop(["Classes 1–10", "English Confidence", "Digital Skills", "Freelancing Skills"]);
+  const typed = useTypingLoop(["Classes 1–12", "English Confidence", "Digital Skills", "Freelancing Skills"]);
   const [pointer, setPointer] = useState({ x: 0, y: 0 });
 
   const onPointerMove = (event: MouseEvent<HTMLElement>) => {
@@ -404,7 +460,7 @@ function HeroSection() {
             </MagneticButton>
           </div>
           <p className="mt-6 text-sm font-extrabold uppercase tracking-normal text-muted-foreground">
-            Classes 1–10 | English Language | Computer & Professional Skills
+            Classes 1–12 | English Language | Computer & Professional Skills
           </p>
         </Reveal>
 
@@ -419,7 +475,7 @@ function HeroSection() {
             <div className="absolute -left-5 top-10 hidden rounded-2xl border border-border bg-paper p-4 shadow-xl sm:block animate-float-soft">
               <BookOpen className="mb-3 size-6 text-primary" />
               <p className="text-sm font-extrabold text-foreground">Academic strength</p>
-              <p className="text-xs text-muted-foreground">Class 1 to Class 10</p>
+              <p className="text-xs text-muted-foreground">Class 1 to Class 12</p>
             </div>
             <div className="absolute -right-4 bottom-10 rounded-2xl border border-primary/25 bg-secondary p-4 text-secondary-foreground shadow-xl animate-float-soft [animation-delay:1s]">
               <Code2 className="mb-3 size-6 text-primary" />
@@ -521,7 +577,7 @@ function AboutSection() {
             Building Strong Foundations for a Brighter Future
           </h2>
           <p className="mt-6 text-lg leading-8 text-muted-foreground">
-            The Times Academy provides academic education for Classes 1–10 while also preparing students with English, computer, and modern digital skills. Learners build confidence through clear teaching, practical practice, and future-focused guidance.
+            The Times Academy provides academic education for Classes 1–12 while also preparing students with English, computer, and modern digital skills. Learners build confidence through clear teaching, practical practice, and future-focused guidance.
           </p>
           <div className="mt-8 grid gap-4 sm:grid-cols-2">
             {["Academic discipline", "English confidence", "Modern technology", "Career direction"].map((item) => (
@@ -546,10 +602,10 @@ function ClassesSection() {
       <div className="academy-container">
         <Reveal className="mx-auto max-w-3xl text-center">
           <SectionEyebrow>Academic Classes</SectionEyebrow>
-          <h2 className="text-balance font-display text-4xl font-extrabold text-foreground sm:text-5xl">Classes 1–10 with confidence-focused learning</h2>
+          <h2 className="text-balance font-display text-4xl font-extrabold text-foreground sm:text-5xl">Classes 1–12 with confidence-focused learning</h2>
           <p className="mt-5 text-lg leading-8 text-muted-foreground">Interactive class cards highlight the learning path from strong basics to board-exam preparation.</p>
         </Reveal>
-        <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {academicClasses.map((item, index) => (
             <TiltCard key={item.title} className={cn("group min-h-72 p-6", item.isBoard && "border-primary/40 bg-brand-muted red-glow", index % 3 === 0 && "lg:translate-y-8", index % 3 === 1 && "lg:-translate-y-2")}>
               <div className="flex items-start justify-between gap-3">
@@ -580,21 +636,24 @@ function EnglishSection() {
         <Reveal>
           <SectionEyebrow>English Language Course</SectionEyebrow>
           <h2 className="text-balance font-display text-4xl font-extrabold text-foreground sm:text-5xl">Speak English With Confidence</h2>
-          <p className="mt-5 text-lg leading-8 text-muted-foreground">A premium language program for speaking, grammar, vocabulary, pronunciation, and confident communication.</p>
+          <p className="mt-5 text-lg leading-8 text-muted-foreground">A complete, practice-led language program covering speaking, learning, reading, writing, listening, grammar, vocabulary, pronunciation, and real conversation.</p>
           <MagneticButton asChild variant="academy" size="xl" className="mt-8">
             <a href="#contact">Course Details <ArrowRight /></a>
           </MagneticButton>
         </Reveal>
         <Reveal delay={120} className="grid gap-4 sm:grid-cols-2">
-          {englishFeatures.map((feature, index) => (
-            <div key={feature} className={cn("group rounded-3xl border border-border bg-paper p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-xl", index === 4 && "sm:col-span-2")}>
+          {englishFeatures.map((feature) => {
+            const Icon = feature.icon;
+            return (
+            <div key={feature.title} className="group rounded-3xl border border-border bg-paper p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-xl">
               <div className="mb-5 flex size-12 items-center justify-center rounded-2xl bg-brand-muted text-primary transition-transform duration-300 group-hover:rotate-3 group-hover:scale-110">
-                <BookOpen className="size-6" />
+                <Icon className="size-6" />
               </div>
-              <h3 className="font-display text-xl font-extrabold text-foreground">{feature}</h3>
-              <p className="mt-3 text-sm leading-6 text-muted-foreground">Practice-focused lessons designed to make English clearer, stronger, and easier to use.</p>
+              <h3 className="font-display text-xl font-extrabold text-foreground">{feature.title}</h3>
+              <p className="mt-3 text-sm leading-6 text-muted-foreground">{feature.description}</p>
             </div>
-          ))}
+          );
+          })}
         </Reveal>
       </div>
     </section>
@@ -892,11 +951,11 @@ function ContactSection() {
           <SectionEyebrow>Contact</SectionEyebrow>
           <h2 className="text-balance font-display text-4xl font-extrabold text-foreground sm:text-5xl">Visit or message The Times Academy</h2>
           <div className="mt-8 space-y-4">
-            <ContactInfo icon={MapPin} label="Academy address" value="Academy address will be added here" />
-            <ContactInfo icon={Phone} label="Phone number" value="Phone number will be added here" />
-            <ContactInfo icon={MessageCircle} label="WhatsApp" value="WhatsApp number will be added here" />
-            <ContactInfo icon={Mail} label="Email" value="Email address will be added here" />
-            <ContactInfo icon={BookOpen} label="Opening hours" value="Opening hours will be added here" />
+            <ContactInfo icon={MapPin} label="Address" value="[YOUR ADDRESS]" />
+            <ContactInfo icon={Phone} label="Phone" value="[YOUR PHONE NUMBER]" />
+            <ContactInfo icon={MessageCircle} label="WhatsApp" value="[YOUR WHATSAPP NUMBER]" />
+            <ContactInfo icon={Mail} label="Email" value="[YOUR EMAIL]" />
+            <ContactInfo icon={BookOpen} label="Opening Hours" value="[YOUR OPENING HOURS]" />
           </div>
           <div className="mt-6 grid h-64 place-items-center rounded-3xl border border-dashed border-primary/35 bg-paper p-6 text-center shadow-sm">
             <div>
@@ -927,7 +986,7 @@ function ContactSection() {
                 >
                   <option value="">Choose an option</option>
                   {academicClasses.map((item) => <option key={item.title} value={item.title}>{item.title}</option>)}
-                  {englishFeatures.map((item) => <option key={item} value={item}>{item}</option>)}
+                  {englishFeatures.map((item) => <option key={item.title} value={item.title}>{item.title}</option>)}
                   {professionalCourses.map((item) => <option key={item.title} value={item.title}>{item.title}</option>)}
                 </select>
               </FormField>
@@ -963,7 +1022,7 @@ function Footer() {
           <p className="mt-6 text-sm text-secondary-foreground/60">© 2026 The Times Academy. All Rights Reserved.</p>
         </div>
         <FooterLinks title="Quick Links" links={["Home", "About", "Classes", "Courses", "Teachers", "Contact"]} />
-        <FooterLinks title="Courses" links={["Classes 1–10", "English Language", "Canva", "MS Office", "Web Designing", "Generative AI", "Freelancing"]} />
+        <FooterLinks title="Courses" links={["Classes 1–12", "English Language", ...professionalCourses.map((course) => course.title)]} />
         <div>
           <h4 className="font-display text-lg font-extrabold">Social</h4>
           <div className="mt-4 flex gap-3">

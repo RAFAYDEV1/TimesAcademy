@@ -85,6 +85,15 @@ const navItems = [
   { label: "Contact", href: "#contact" },
 ];
 
+// CONTACT DETAILS — replace these placeholder values when your details are ready.
+const contactDetails = {
+  address: "[YOUR ADDRESS]",
+  phoneNumber: "[YOUR PHONE NUMBER]",
+  whatsappNumber: "[YOUR WHATSAPP NUMBER]",
+  email: "[YOUR EMAIL]",
+  openingHours: "[YOUR OPENING HOURS]",
+};
+
 const stats = [
   { value: 12, suffix: "+", label: "Classes", icon: GraduationCap },
   { value: 15, suffix: "+", label: "Professional Courses", icon: Laptop },
@@ -952,11 +961,11 @@ function ContactSection() {
           <SectionEyebrow>Contact</SectionEyebrow>
           <h2 className="text-balance font-display text-4xl font-extrabold text-foreground sm:text-5xl">Visit or message The Times Academy</h2>
           <div className="mt-8 space-y-4">
-            <ContactInfo icon={MapPin} label="Address" value="[YOUR ADDRESS]" />
-            <ContactInfo icon={Phone} label="Phone" value="[YOUR PHONE NUMBER]" />
-            <ContactInfo icon={MessageCircle} label="WhatsApp" value="[YOUR WHATSAPP NUMBER]" />
-            <ContactInfo icon={Mail} label="Email" value="[YOUR EMAIL]" />
-            <ContactInfo icon={BookOpen} label="Opening Hours" value="[YOUR OPENING HOURS]" />
+            <ContactInfo icon={MapPin} label="Address" value={contactDetails.address} />
+            <ContactInfo icon={Phone} label="Phone" value={contactDetails.phoneNumber} />
+            <ContactInfo icon={MessageCircle} label="WhatsApp" value={contactDetails.whatsappNumber} />
+            <ContactInfo icon={Mail} label="Email" value={contactDetails.email} />
+            <ContactInfo icon={BookOpen} label="Opening Hours" value={contactDetails.openingHours} />
           </div>
           <div className="mt-6 grid h-64 place-items-center rounded-3xl border border-dashed border-primary/35 bg-paper p-6 text-center shadow-sm">
             <div>

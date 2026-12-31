@@ -42,15 +42,18 @@ import {
   Youtube,
   type LucideIcon,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent, type ReactNode, type RefObject } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent, type ReactNode, type RefObject } from "react";
 import { z } from "zod";
 
 import academyImage from "@/assets/academy-learning-studio.jpg";
-import logoAsset from "@/assets/times-academy-logo.jpg.asset.json";
-import ownerAsset from "@/assets/times-academy-owner.jpg.asset.json";
+import logoAsset from "@/assets/times-academy-logo.jpg"
 import { Button, type ButtonProps } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { type ClassItem, type Course, type Stat, type Teacher, useSiteContent } from "@/lib/content";
+import { iconMap } from "@/lib/icons";
+import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/")({
@@ -84,40 +87,7 @@ const navItems = [
   { label: "Teachers", href: "#teachers" },
   { label: "Contact", href: "#contact" },
 ];
-
-// CONTACT DETAILS — replace these placeholder values when your details are ready.
-const contactDetails = {
-  address: "[YOUR ADDRESS]",
-  phoneNumber: "[YOUR PHONE NUMBER]",
-  whatsappNumber: "[YOUR WHATSAPP NUMBER]",
-  email: "[YOUR EMAIL]",
-  openingHours: "[YOUR OPENING HOURS]",
-};
-
-const stats = [
-  { value: 12, suffix: "+", label: "Classes", icon: GraduationCap },
-  { value: 15, suffix: "+", label: "Professional Courses", icon: Laptop },
-  { value: 1000, suffix: "+", label: "Students", icon: Users },
-  { value: 1, suffix: "", label: "Experienced Teachers", icon: Award, textValue: "Experienced" },
-];
-
-const academicClasses = Array.from({ length: 12 }, (_, index) => {
-  const classNumber = index + 1;
-  const isBoard = classNumber >= 9;
-  return {
-    classNumber,
-    title: `Class ${classNumber}`,
-    description: isBoard
-      ? "Board-focused preparation with disciplined practice and exam confidence."
-      : "Strong academic foundations with guided learning and regular practice.",
-    focus: isBoard
-      ? "Science, Maths, English, exam strategy"
-      : classNumber <= 5
-        ? "Core subjects, reading, writing, numeracy"
-        : "Concept clarity, assignments, test readiness",
-    isBoard,
-  };
-});
+const navIds = navItems.map((item) => item.href.slice(1));
 
 const englishFeatures: Array<{ title: string; description: string; icon: LucideIcon }> = [
   { title: "English Speaking", description: "Build fluency and confidence through guided speaking activities.", icon: Mic2 },
@@ -132,85 +102,6 @@ const englishFeatures: Array<{ title: string; description: string; icon: LucideI
   { title: "Conversation Practice", description: "Apply new skills in realistic, supportive conversations.", icon: MessageCircle },
 ];
 
-const professionalCourses: Array<{
-  title: string;
-  subtitle: string;
-  description: string;
-  level: string;
-  icon: LucideIcon;
-}> = [
-  {
-    title: "MS Office",
-    subtitle: "Word, Excel & Productivity Skills",
-    description: "Build confident document, spreadsheet, presentation, and daily office productivity skills.",
-    level: "Foundation to Practical",
-    icon: FileSpreadsheet,
-  },
-  {
-    title: "Canva",
-    subtitle: "Graphic Design & Creative Content",
-    description: "Create polished posters, social media designs, and presentations with practical workflows.",
-    level: "Beginner Friendly",
-    icon: Palette,
-  },
-  {
-    title: "Generative AI",
-    subtitle: "AI Tools & Modern AI Skills",
-    description: "Use modern AI tools for learning, creativity, research, productivity, and smart workflows.",
-    level: "Future Skills",
-    icon: Bot,
-  },
-  {
-    title: "Information Technology (IT)",
-    subtitle: "Digital Systems & Technology Essentials",
-    description: "Understand computer systems, digital tools, networks, and essential technology concepts.",
-    level: "Core Technology",
-    icon: MonitorCog,
-  },
-  {
-    title: "Graphic Designing",
-    subtitle: "Visual Design & Creative Communication",
-    description: "Learn design principles, layouts, typography, branding, and practical creative workflows.",
-    level: "Creative Skills",
-    icon: Brush,
-  },
-  {
-    title: "Web Designing",
-    subtitle: "HTML, CSS, JavaScript & Modern Websites",
-    description: "Learn the building blocks of modern websites through hands-on projects and practice.",
-    level: "Project Based",
-    icon: Code2,
-  },
-  {
-    title: "Freelancing",
-    subtitle: "Online Work, Clients & Freelancing Skills",
-    description: "Understand online platforms, client communication, service packaging, and work discipline.",
-    level: "Career Ready",
-    icon: BriefcaseBusiness,
-  },
-  {
-    title: "Advanced Excel",
-    subtitle: "Formulas, Analysis & Reporting",
-    description: "Master advanced formulas, data analysis, dashboards, and efficient spreadsheet workflows.",
-    level: "Advanced Productivity",
-    icon: FileSpreadsheet,
-  },
-  {
-    title: "D.I.T (Diploma in Information Technology)",
-    subtitle: "Comprehensive Information Technology Diploma",
-    description: "Gain broad, career-focused knowledge across computing, software, office tools, and digital systems.",
-    level: "Diploma Program",
-    icon: Database,
-  },
-  {
-    title: "C.I.T (Certificate in Information Technology)",
-    subtitle: "Essential Information Technology Certificate",
-    description: "Build a practical foundation in computers, common software, internet use, and digital productivity.",
-    level: "Certificate Program",
-    icon: Laptop,
-  },
-];
-
 const whyChoose = [
   { title: "Experienced Teachers", icon: Award },
   { title: "Classes 1–12", icon: GraduationCap },
@@ -223,70 +114,63 @@ const whyChoose = [
 ];
 
 const journey = ["Join", "Learn", "Practice", "Build Skills", "Gain Confidence", "Grow"];
-const horizontalHighlights = ["Academic", "English", ...professionalCourses.map((course) => course.title)];
 
-const teachers = [
-  {
-    name: "Academy Owner",
-    subject: "Leadership & Student Guidance",
-    experience: "Experienced educator",
-    description: "Focused on academic growth, skill development, and confident learning outcomes.",
-    image: ownerAsset.url,
-  },
-  {
-    name: "Teacher Name",
-    subject: "Academic Subjects",
-    experience: "Experience details",
-    description: "Guides students through core subjects with clear explanations and regular practice.",
-  },
-  {
-    name: "Teacher Name",
-    subject: "English Language",
-    experience: "Experience details",
-    description: "Helps learners improve speaking, grammar, pronunciation, and communication confidence.",
-  },
-  {
-    name: "Teacher Name",
-    subject: "Computer Skills",
-    experience: "Experience details",
-    description: "Teaches practical digital tools, creative software, web basics, and modern workflows.",
-  },
-];
-
-const testimonials = [
-  {
-    name: "Student Name",
-    course: "Class 10",
-    text: "The classes helped me understand difficult topics with confidence and regular practice.",
-  },
-  {
-    name: "Student Name",
-    course: "English Language",
-    text: "I improved my speaking confidence, grammar, and vocabulary in a very supportive environment.",
-  },
-  {
-    name: "Student Name",
-    course: "Web Designing",
-    text: "The practical projects made digital skills easy to understand and exciting to learn.",
-  },
-];
+// Accepts 03XXXXXXXXX, +923XXXXXXXXX, 923XXXXXXXXX (spaces/dashes ok) and stores 03XXXXXXXXX.
+const phoneSchema = z
+  .string()
+  .trim()
+  .transform((value) => value.replace(/[\s\-()]/g, ""))
+  .refine((value) => /^(?:\+92|92|0)3\d{9}$/.test(value), "Enter a valid mobile number, e.g. 0305 2730962")
+  .transform((value) => value.replace(/^(?:\+92|92)/, "0"));
 
 const contactSchema = z.object({
-  name: z.string().trim().min(2, "Please enter your name").max(80, "Name is too long"),
-  phone: z.string().trim().regex(/^[+\d\s()-]{7,20}$/, "Please enter a valid phone number"),
-  email: z.string().trim().email("Please enter a valid email").max(120, "Email is too long"),
+  name: z
+    .string()
+    .trim()
+    .min(2, "Please enter your full name")
+    .max(80, "Name is too long")
+    .regex(/^\p{L}[\p{L}\s.'-]*$/u, "Name can only contain letters and spaces"),
+  phone: phoneSchema,
+  email: z.string().trim().toLowerCase().email("Please enter a valid email address").max(120, "Email is too long"),
   course: z.string().trim().min(1, "Please select a class or course"),
-  message: z.string().trim().min(10, "Please write a short message").max(600, "Message is too long"),
+  message: z.string().trim().max(600, "Message is too long"),
 });
 
-type ContactForm = z.infer<typeof contactSchema>;
+// Pakistani local number 03xx... -> international 923xx...
+const whatsappUrl = (number: string, text = "") =>
+  `https://wa.me/92${number.replace(/^0/, "")}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
+
+const EnrollContext = createContext<(course?: string) => void>(() => {});
+const useEnroll = () => useContext(EnrollContext);
+
+function EnrollProvider({ children }: { children: ReactNode }) {
+  const [state, setState] = useState({ open: false, course: "" });
+  return (
+    <EnrollContext.Provider value={(course = "") => setState({ open: true, course })}>
+      {children}
+      <Dialog open={state.open} onOpenChange={(open) => setState((current) => ({ ...current, open }))}>
+        <DialogContent className="max-h-[92vh] overflow-y-auto rounded-3xl sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="font-display text-2xl font-extrabold">Enroll at The Times Academy</DialogTitle>
+            <DialogDescription>Fill in your details and our team will contact you shortly.</DialogDescription>
+          </DialogHeader>
+          <EnquiryForm initialCourse={state.course} onDone={() => setState((current) => ({ ...current, open: false }))} />
+        </DialogContent>
+      </Dialog>
+    </EnrollContext.Provider>
+  );
+}
+
+type ContactForm = z.input<typeof contactSchema>;
 type FormErrors = Partial<Record<keyof ContactForm, string>>;
 
 function Index() {
-  const activeSection = useActiveSection(navItems.map((item) => item.href.replace("#", "")));
+  const activeSection = useActiveSection(navIds);
   const scrollProgress = useScrollProgress();
 
   return (
+    <EnrollProvider>
+      <SplashScreen />
     <main className="min-h-screen overflow-x-clip bg-background text-foreground selection:bg-primary selection:text-primary-foreground">
       <ScrollProgress progress={scrollProgress} />
       <CustomCursor />
@@ -307,6 +191,54 @@ function Index() {
       <ContactSection />
       <Footer />
     </main>
+    </EnrollProvider>
+  );
+}
+
+function SplashScreen() {
+  const [phase, setPhase] = useState<"show" | "hide" | "gone">("show");
+
+  useEffect(() => {
+    document.body.style.overflow = "hidden";
+    // Show for at least ~1.6s after navigation start, wait for the page to finish loading, but never longer than 4s.
+    const hide = () => window.setTimeout(() => setPhase("hide"), Math.max(0, 1600 - performance.now()));
+    const timers = [window.setTimeout(() => setPhase("hide"), 4000)];
+    if (document.readyState === "complete") timers.push(hide());
+    else window.addEventListener("load", () => timers.push(hide()), { once: true });
+    return () => {
+      timers.forEach(window.clearTimeout);
+      document.body.style.overflow = "";
+    };
+  }, []);
+
+  useEffect(() => {
+    if (phase !== "hide") return;
+    document.body.style.overflow = "";
+    const timer = window.setTimeout(() => setPhase("gone"), 600);
+    return () => window.clearTimeout(timer);
+  }, [phase]);
+
+  if (phase === "gone") return null;
+  return (
+    <div
+      role="status"
+      aria-label="Loading The Times Academy"
+      className={cn("fixed inset-0 z-[100] grid place-items-center bg-background transition-opacity duration-500", phase === "hide" && "pointer-events-none opacity-0")}
+    >
+      <div className="flex flex-col items-center gap-5 px-6 text-center" style={{ animation: "splash-pop 600ms ease-out both" }}>
+        <div className="relative grid size-32 place-items-center">
+          <span className="absolute inset-0 animate-spin rounded-full border-4 border-primary/15 border-t-primary" />
+          <span className="grid size-24 place-items-center overflow-hidden rounded-3xl border border-border bg-paper shadow-xl red-glow">
+            <img src={logoAsset} alt="" className="h-full w-full object-contain" />
+          </span>
+        </div>
+        <p className="font-display text-2xl font-extrabold text-foreground">The Times Academy</p>
+        <p className="text-sm font-extrabold uppercase text-primary">Learn Today. Lead Tomorrow.</p>
+        <div className="h-1.5 w-52 overflow-hidden rounded-full bg-border">
+          <div className="h-full rounded-full bg-primary" style={{ animation: "splash-bar 1.5s ease-out forwards" }} />
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -321,6 +253,19 @@ function ScrollProgress({ progress }: { progress: number }) {
 function Navbar({ activeSection }: { activeSection: string }) {
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const openEnroll = useEnroll();
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => event.key === "Escape" && setIsOpen(false);
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const onChange = () => desktop.matches && setIsOpen(false);
+    window.addEventListener("keydown", onKey);
+    desktop.addEventListener("change", onChange);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      desktop.removeEventListener("change", onChange);
+    };
+  }, []);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20);
@@ -337,9 +282,9 @@ function Navbar({ activeSection }: { activeSection: string }) {
       )}
     >
       <nav className="academy-container grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 py-3 lg:flex lg:justify-between">
-        <a href="#home" className="flex min-w-0 items-center gap-3" aria-label="The Times Academy home">
+        <a href="#home" className="flex min-w-0 items-center gap-3 lg:shrink-0" aria-label="The Times Academy home">
           <span className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-2xl border border-border bg-paper shadow-sm">
-            <img src={logoAsset.url} alt="The Times Academy logo" className="h-full w-full object-contain" />
+            <img src={logoAsset} alt="The Times Academy logo" className="h-full w-full object-contain" />
           </span>
           <span className="min-w-0">
             <span className="block truncate font-display text-base font-extrabold text-foreground sm:text-lg">
@@ -351,7 +296,7 @@ function Navbar({ activeSection }: { activeSection: string }) {
           </span>
         </a>
 
-        <div className="hidden items-center gap-1 lg:flex">
+        <div className="hidden items-center lg:flex xl:gap-1">
           {navItems.map((item) => {
             const id = item.href.replace("#", "");
             const active = activeSection === id;
@@ -359,15 +304,16 @@ function Navbar({ activeSection }: { activeSection: string }) {
               <a
                 key={item.href}
                 href={item.href}
+                aria-current={active ? "location" : undefined}
                 className={cn(
-                  "relative rounded-full px-4 py-2 text-sm font-bold text-muted-foreground transition-all duration-300 hover:text-foreground",
+                  "relative whitespace-nowrap rounded-full px-3 py-2 text-sm font-bold text-muted-foreground transition-all duration-300 hover:text-foreground xl:px-4",
                   active && "text-foreground",
                 )}
               >
                 {item.label}
                 <span
                   className={cn(
-                    "absolute inset-x-4 -bottom-1 h-0.5 origin-left rounded-full bg-primary transition-transform duration-300",
+                    "absolute inset-x-3 -bottom-1 h-0.5 xl:inset-x-4 origin-left rounded-full bg-primary transition-transform duration-300",
                     active ? "scale-x-100" : "scale-x-0",
                   )}
                 />
@@ -377,8 +323,8 @@ function Navbar({ activeSection }: { activeSection: string }) {
         </div>
 
         <div className="hidden items-center gap-3 lg:flex">
-          <MagneticButton asChild variant="academy" size="default">
-            <a href="#contact">Enroll Now</a>
+          <MagneticButton variant="academy" size="default" onClick={() => openEnroll()}>
+            Enroll Now
           </MagneticButton>
         </div>
 
@@ -388,16 +334,20 @@ function Navbar({ activeSection }: { activeSection: string }) {
           size="icon"
           className="justify-self-end lg:hidden"
           onClick={() => setIsOpen((value) => !value)}
-          aria-label="Open navigation menu"
+          aria-label={isOpen ? "Close navigation menu" : "Open navigation menu"}
+          aria-expanded={isOpen}
+          aria-controls="mobile-menu"
         >
           {isOpen ? <X /> : <Menu />}
         </Button>
       </nav>
 
       <div
+        id="mobile-menu"
+        inert={!isOpen}
         className={cn(
-          "overflow-hidden border-t border-border bg-background/95 backdrop-blur-xl transition-[max-height,opacity] duration-300 lg:hidden",
-          isOpen ? "max-h-[32rem] opacity-100" : "max-h-0 opacity-0",
+          "border-t border-border bg-background/95 backdrop-blur-xl transition-[max-height,opacity] duration-300 lg:hidden",
+          isOpen ? "max-h-[calc(100dvh-4.5rem)] overflow-y-auto opacity-100" : "max-h-0 overflow-hidden opacity-0",
         )}
       >
         <div className="academy-container flex flex-col gap-2 py-4">
@@ -406,15 +356,25 @@ function Navbar({ activeSection }: { activeSection: string }) {
               key={item.href}
               href={item.href}
               onClick={() => setIsOpen(false)}
-              className="rounded-2xl px-4 py-3 text-sm font-bold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+              aria-current={activeSection === item.href.slice(1) ? "location" : undefined}
+              className={cn(
+                "rounded-2xl px-4 py-3 text-sm font-bold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground",
+                activeSection === item.href.slice(1) && "bg-brand-muted text-primary",
+              )}
             >
               {item.label}
             </a>
           ))}
-          <MagneticButton asChild variant="academy" size="lg" className="mt-2">
-            <a href="#contact" onClick={() => setIsOpen(false)}>
-              Enroll Now
-            </a>
+          <MagneticButton
+            variant="academy"
+            size="lg"
+            className="mt-2"
+            onClick={() => {
+              setIsOpen(false);
+              openEnroll();
+            }}
+          >
+            Enroll Now
           </MagneticButton>
         </div>
       </div>
@@ -423,14 +383,15 @@ function Navbar({ activeSection }: { activeSection: string }) {
 }
 
 function HeroSection() {
-  const typed = useTypingLoop(["Classes 1–12", "English Confidence", "Digital Skills", "Freelancing Skills"]);
+  const { hero } = useSiteContent();
+  const openEnroll = useEnroll();
+  const typed = useTypingLoop(hero.typedWords);
   const [pointer, setPointer] = useState({ x: 0, y: 0 });
 
   const onPointerMove = (event: MouseEvent<HTMLElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
     setPointer({ x: (event.clientX - rect.left - rect.width / 2) / 28, y: (event.clientY - rect.top - rect.height / 2) / 28 });
   };
-
   return (
     <section
       id="home"
@@ -443,10 +404,10 @@ function HeroSection() {
         <Reveal className="max-w-3xl">
           <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-brand-muted px-4 py-2 text-sm font-extrabold text-primary shadow-sm">
             <Sparkles className="size-4" />
-            Modern coaching and skills training institute
+            {hero.badge}
           </div>
           <h1 className="text-balance font-display text-5xl font-extrabold leading-[1.02] text-foreground sm:text-6xl lg:text-7xl">
-            Learn Today. <span className="text-primary">Lead Tomorrow.</span>
+            {hero.titleA} <span className="text-primary">{hero.titleB}</span>
           </h1>
           <div className="mt-5 flex min-h-12 flex-wrap items-center gap-3 text-xl font-extrabold text-foreground sm:text-2xl">
             <span>Start with</span>
@@ -456,17 +417,16 @@ function HeroSection() {
             </span>
           </div>
           <p className="mt-6 max-w-2xl text-lg leading-8 text-muted-foreground sm:text-xl">
-            Quality academic education and future-ready skills under one roof.
+            {hero.tagline}
           </p>
-          <FlipWords />
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <MagneticButton asChild variant="academy" size="xl">
               <a href="#courses">
                 Explore Courses <ArrowRight />
               </a>
             </MagneticButton>
-            <MagneticButton asChild variant="academyOutline" size="xl">
-              <a href="#contact">Enroll Now</a>
+            <MagneticButton variant="academyOutline" size="xl" onClick={() => openEnroll()}>
+              Enroll Now
             </MagneticButton>
           </div>
           <p className="mt-6 text-sm font-extrabold uppercase tracking-normal text-muted-foreground">
@@ -518,28 +478,8 @@ function Particles() {
   );
 }
 
-function FlipWords() {
-  const words = ["Learn", "Create", "Grow", "Succeed"];
-  const [index, setIndex] = useState(0);
-
-  useEffect(() => {
-    const interval = window.setInterval(() => setIndex((value) => (value + 1) % words.length), 1800);
-    return () => window.clearInterval(interval);
-  }, [words.length]);
-
-  return (
-    <div className="mt-6 flex flex-wrap items-center gap-3 text-base font-bold text-muted-foreground sm:text-lg">
-      <span>Your pathway to</span>
-      <span className="inline-grid h-10 min-w-32 place-items-center rounded-full bg-secondary px-5 text-secondary-foreground [perspective:900px]">
-        <span key={words[index]} className="text-primary animate-scale-in">
-          {words[index]}
-        </span>
-      </span>
-    </div>
-  );
-}
-
 function StatsSection() {
+  const { stats } = useSiteContent();
   return (
     <section className="relative bg-secondary py-10 text-secondary-foreground sm:py-12">
       <div className="academy-container grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -551,11 +491,11 @@ function StatsSection() {
   );
 }
 
-function StatCard({ stat, delay }: { stat: (typeof stats)[number]; delay: number }) {
+function StatCard({ stat, delay }: { stat: Stat; delay: number }) {
   const ref = useRef<HTMLDivElement>(null);
   const isVisible = useInView(ref);
   const value = useCounter(isVisible ? stat.value : 0, stat.value, 1300 + delay);
-  const Icon = stat.icon;
+  const Icon = iconMap[stat.icon] ?? Users;
   return (
     <div ref={ref} className="rounded-3xl border border-secondary-foreground/10 bg-secondary-foreground/5 p-6 transition-transform duration-300 hover:-translate-y-1">
       <Icon className="mb-5 size-7 text-primary" />
@@ -577,7 +517,7 @@ function AboutSection() {
             <img src={academyImage} alt="Students learning in a modern academy" loading="lazy" width={1600} height={1000} className="aspect-[5/4] w-full object-cover" />
           </div>
           <div className="absolute -bottom-6 right-5 max-w-64 rounded-3xl border border-primary/20 bg-paper p-5 shadow-xl red-glow">
-            <img src={logoAsset.url} alt="The Times Academy" className="mb-3 h-16 w-full object-contain" loading="lazy" />
+            <img src={logoAsset} alt="The Times Academy" className="mb-3 h-16 w-full object-contain" loading="lazy" />
             <p className="text-sm font-bold text-muted-foreground">Education • Skills • Future</p>
           </div>
         </Reveal>
@@ -607,6 +547,8 @@ function AboutSection() {
 }
 
 function ClassesSection() {
+  const { classes } = useSiteContent();
+  const openEnroll = useEnroll();
   return (
     <section id="classes" className="bg-surface py-20 sm:py-28">
       <div className="academy-container">
@@ -616,19 +558,19 @@ function ClassesSection() {
           <p className="mt-5 text-lg leading-8 text-muted-foreground">Interactive class cards highlight the learning path from strong basics to board-exam preparation.</p>
         </Reveal>
         <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {academicClasses.map((item, index) => (
-            <TiltCard key={item.title} className={cn("group min-h-72 p-6", item.isBoard && "border-primary/40 bg-brand-muted red-glow", index % 3 === 0 && "lg:translate-y-8", index % 3 === 1 && "lg:-translate-y-2")}>
+          {classes.map((item: ClassItem) => (
+            <TiltCard key={item.title} className={cn("group min-h-72 p-6", item.isBoard && "border-primary/40 bg-brand-muted red-glow",)}>
               <div className="flex items-start justify-between gap-3">
                 <div className="grid size-14 place-items-center rounded-2xl bg-secondary text-2xl font-extrabold text-secondary-foreground transition-transform duration-300 group-hover:scale-110">
-                  {item.classNumber}
+                  {item.title.match(/\d+/)?.[0] ?? item.title.charAt(0)}
                 </div>
                 {item.isBoard && <span className="rounded-full bg-primary px-3 py-1 text-xs font-extrabold text-primary-foreground">Board Prep</span>}
               </div>
               <h3 className="mt-6 font-display text-xl font-extrabold text-foreground">{item.title}</h3>
               <p className="mt-3 text-sm leading-6 text-muted-foreground">{item.description}</p>
               <p className="mt-4 text-sm font-extrabold text-foreground">{item.focus}</p>
-              <Button asChild variant="academyOutline" size="sm" className="mt-6 opacity-100 transition-all duration-300 sm:translate-y-2 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100">
-                <a href="#contact">View Details</a>
+              <Button type="button" onClick={() => openEnroll(item.title)} variant="academyOutline" size="sm" className="mt-6 opacity-100 transition-all duration-300 sm:translate-y-2 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100">
+                Enroll Now
               </Button>
             </TiltCard>
           ))}
@@ -639,30 +581,31 @@ function ClassesSection() {
 }
 
 function EnglishSection() {
+  const openEnroll = useEnroll();
   return (
-    <section className="relative overflow-hidden bg-background py-20 sm:py-28">
+    <section id="english" className="relative overflow-hidden bg-background py-20 sm:py-28">
       <div className="absolute inset-y-0 right-0 w-1/2 bg-[radial-gradient(circle_at_center,color-mix(in_oklab,var(--brand)_10%,transparent),transparent_55%)]" />
       <div className="academy-container relative grid items-center gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
         <Reveal>
           <SectionEyebrow>English Language Course</SectionEyebrow>
           <h2 className="text-balance font-display text-4xl font-extrabold text-foreground sm:text-5xl">Speak English With Confidence</h2>
           <p className="mt-5 text-lg leading-8 text-muted-foreground">A complete, practice-led language program covering speaking, learning, reading, writing, listening, grammar, vocabulary, pronunciation, and real conversation.</p>
-          <MagneticButton asChild variant="academy" size="xl" className="mt-8">
-            <a href="#contact">Course Details <ArrowRight /></a>
+          <MagneticButton variant="academy" size="xl" className="mt-8" onClick={() => openEnroll("English Speaking")}>
+            Enroll in English <ArrowRight />
           </MagneticButton>
         </Reveal>
         <Reveal delay={120} className="grid gap-4 sm:grid-cols-2">
           {englishFeatures.map((feature) => {
             const Icon = feature.icon;
             return (
-            <div key={feature.title} className="group rounded-3xl border border-border bg-paper p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-xl">
-              <div className="mb-5 flex size-12 items-center justify-center rounded-2xl bg-brand-muted text-primary transition-transform duration-300 group-hover:rotate-3 group-hover:scale-110">
-                <Icon className="size-6" />
+              <div key={feature.title} className="group rounded-3xl border border-border bg-paper p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-xl">
+                <div className="mb-5 flex size-12 items-center justify-center rounded-2xl bg-brand-muted text-primary transition-transform duration-300 group-hover:rotate-3 group-hover:scale-110">
+                  <Icon className="size-6" />
+                </div>
+                <h3 className="font-display text-xl font-extrabold text-foreground">{feature.title}</h3>
+                <p className="mt-3 text-sm leading-6 text-muted-foreground">{feature.description}</p>
               </div>
-              <h3 className="font-display text-xl font-extrabold text-foreground">{feature.title}</h3>
-              <p className="mt-3 text-sm leading-6 text-muted-foreground">{feature.description}</p>
-            </div>
-          );
+            );
           })}
         </Reveal>
       </div>
@@ -671,6 +614,7 @@ function EnglishSection() {
 }
 
 function ProfessionalCoursesSection() {
+  const { courses } = useSiteContent();
   return (
     <section id="courses" className="bg-secondary py-20 text-secondary-foreground sm:py-28">
       <div className="academy-container">
@@ -680,7 +624,7 @@ function ProfessionalCoursesSection() {
           <p className="mt-5 text-lg leading-8 text-secondary-foreground/70">Practical courses that connect technology, creativity, communication, and career confidence.</p>
         </Reveal>
         <div className="mt-12 grid gap-5 md:grid-cols-2 xl:grid-cols-5">
-          {professionalCourses.map((course) => (
+          {courses.map((course) => (
             <CourseCard key={course.title} course={course} />
           ))}
         </div>
@@ -689,9 +633,10 @@ function ProfessionalCoursesSection() {
   );
 }
 
-function CourseCard({ course }: { course: (typeof professionalCourses)[number] }) {
+function CourseCard({ course }: { course: Course }) {
   const [style, setStyle] = useState<CSSProperties>({});
-  const Icon = course.icon;
+  const Icon = iconMap[course.icon] ?? Laptop;
+  const openEnroll = useEnroll();
 
   const onMove = (event: MouseEvent<HTMLDivElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -707,7 +652,7 @@ function CourseCard({ course }: { course: (typeof professionalCourses)[number] }
       onMouseMove={onMove}
       onMouseLeave={() => setStyle({})}
       style={style}
-      className="group relative min-h-96 overflow-hidden rounded-3xl border border-secondary-foreground/10 bg-secondary-foreground/[0.04] p-6 transition-all duration-300 hover:border-primary/60 hover:bg-secondary-foreground/[0.07] hover:shadow-2xl hover:shadow-primary/20"
+      className="group relative min-h-80 overflow-hidden sm:min-h-96 rounded-3xl border border-secondary-foreground/10 bg-secondary-foreground/[0.04] p-6 transition-all duration-300 hover:border-primary/60 hover:bg-secondary-foreground/[0.07] hover:shadow-2xl hover:shadow-primary/20"
     >
       <div className="absolute inset-x-0 top-0 h-1 origin-left scale-x-0 bg-primary transition-transform duration-500 group-hover:scale-x-100" />
       <div className="grid size-14 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-primary/20 transition-transform duration-300 group-hover:scale-110">
@@ -717,8 +662,8 @@ function CourseCard({ course }: { course: (typeof professionalCourses)[number] }
       <h3 className="mt-2 font-display text-2xl font-extrabold text-secondary-foreground">{course.title}</h3>
       <p className="mt-2 text-sm font-bold text-secondary-foreground/80">{course.subtitle}</p>
       <p className="mt-5 translate-y-3 text-sm leading-6 text-secondary-foreground/65 opacity-90 transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">{course.description}</p>
-      <Button asChild variant="academy" size="sm" className="absolute bottom-6 left-6 translate-y-3 opacity-0 transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">
-        <a href="#contact">Explore Course</a>
+      <Button type="button" onClick={() => openEnroll(course.title)} variant="academy" size="sm" className="mt-6 transition-all duration-300 sm:absolute sm:bottom-6 sm:left-6 sm:mt-0 sm:translate-y-3 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100">
+        Enroll Now
       </Button>
     </div>
   );
@@ -785,6 +730,7 @@ function JourneySection() {
 function HorizontalScrollSection() {
   const ref = useRef<HTMLElement>(null);
   const progress = useElementScrollProgress(ref);
+  const horizontalHighlights = ["Academic", "English", ...useSiteContent().courses.map((course) => course.title)];
   const translate = Math.min(0, -progress * 5.2);
 
   return (
@@ -808,34 +754,87 @@ function HorizontalScrollSection() {
   );
 }
 
-function TeachersSection() {
+function TeacherAvatar({ teacher, className, rounded = "rounded-full" }: { teacher: Teacher; className?: string; rounded?: string }) {
+  const initials = teacher.name.split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word.charAt(0)).join("").toUpperCase();
+  const isPlaceholder = /^teacher name$/i.test(teacher.name.trim());
   return (
-    <section id="teachers" className="bg-surface py-20 sm:py-28">
-      <div className="academy-container">
+    <div className={cn("grid place-items-center overflow-hidden bg-[radial-gradient(circle_at_30%_20%,color-mix(in_oklab,var(--brand)_55%,var(--secondary)),var(--secondary))] text-secondary-foreground", rounded, className)}>
+      {teacher.image ? (
+        <img src={teacher.image} alt={teacher.name} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+      ) : isPlaceholder || !initials ? (
+        <Users className="size-1/2 opacity-80" />
+      ) : (
+        <span className="font-display text-3xl font-extrabold">{initials}</span>
+      )}
+    </div>
+  );
+}
+
+function TeachersSection() {
+  const { teachers } = useSiteContent();
+  const openEnroll = useEnroll();
+  const [lead, ...team] = teachers;
+  return (
+    <section id="teachers" className="relative overflow-hidden bg-surface py-20 sm:py-28">
+      <div className="pointer-events-none absolute -left-32 top-24 size-96 rounded-full bg-primary/10 blur-3xl" />
+      <div className="pointer-events-none absolute -right-32 bottom-10 size-96 rounded-full bg-secondary/10 blur-3xl" />
+      <div className="academy-container relative">
         <Reveal className="mx-auto max-w-3xl text-center">
           <SectionEyebrow>Our Teachers</SectionEyebrow>
           <h2 className="text-balance font-display text-4xl font-extrabold text-foreground sm:text-5xl">Professional guidance for every learner</h2>
+          <p className="mt-5 text-lg leading-8 text-muted-foreground">Dedicated educators who combine clear teaching, personal attention, and real-world skills.</p>
         </Reveal>
-        <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {teachers.map((teacher) => (
-            <div key={`${teacher.name}-${teacher.subject}`} className="group overflow-hidden rounded-3xl border border-border bg-paper shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
-              <div className="relative aspect-square bg-secondary">
-                {teacher.image ? (
-                  <img src={teacher.image} alt="Academy owner" loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center bg-[radial-gradient(circle_at_center,color-mix(in_oklab,var(--brand)_18%,transparent),var(--secondary))]">
-                    <Users className="size-20 text-secondary-foreground/70" />
+
+        <div className="mt-14 grid auto-rows-[minmax(15rem,auto)] grid-flow-dense gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {lead && (
+            <Reveal className="sm:col-span-2 lg:row-span-2">
+              <article className="group relative isolate flex h-full min-h-[26rem] flex-col justify-end overflow-hidden rounded-[2rem] bg-secondary p-7 text-secondary-foreground shadow-xl sm:p-9">
+                <TeacherAvatar teacher={lead} rounded="rounded-none" className="absolute inset-0 -z-20 [&_span]:text-8xl" />
+                <div className="absolute inset-0 -z-10 bg-gradient-to-t from-secondary via-secondary/60 to-transparent" />
+                <span className="mb-4 inline-flex w-fit items-center gap-2 rounded-full bg-primary px-4 py-2 text-xs font-extrabold uppercase text-primary-foreground shadow-lg">
+                  <GraduationCap className="size-4" /> Academy Leadership
+                </span>
+                <h3 className="font-display text-3xl font-extrabold sm:text-4xl">{lead.name}</h3>
+                <p className="mt-2 text-base font-extrabold text-primary">{lead.subject}</p>
+                <p className="mt-4 max-w-md text-sm leading-6 text-secondary-foreground/85">{lead.description}</p>
+                <span className="mt-5 inline-flex w-fit items-center gap-2 rounded-full border border-secondary-foreground/25 bg-secondary-foreground/10 px-4 py-2 text-sm font-bold backdrop-blur">
+                  <Award className="size-4 text-primary" /> {lead.experience}
+                </span>
+              </article>
+            </Reveal>
+          )}
+
+          {team.map((teacher, index) => (
+            <Reveal key={`${teacher.name}-${teacher.subject}-${index}`} delay={index * 80} className={cn(index % 4 === 0 && "sm:col-span-2")}>
+              <article className={cn("group relative flex h-full flex-col overflow-hidden rounded-3xl border border-border p-6 shadow-sm transition-all duration-300 hover:-translate-y-1.5 hover:border-primary/40 hover:shadow-xl", index % 3 === 1 ? "bg-brand-muted" : "bg-paper")}>
+                <div className="absolute inset-x-0 top-0 h-1 origin-left scale-x-0 bg-primary transition-transform duration-500 group-hover:scale-x-100" />
+                <div className="flex items-center gap-4">
+                  <TeacherAvatar teacher={teacher} className="size-20 shrink-0 ring-4 ring-paper" />
+                  <div className="min-w-0">
+                    <h3 className="font-display text-xl font-extrabold text-foreground">{teacher.name}</h3>
+                    <p className="mt-1 flex items-center gap-1.5 text-xs font-bold text-muted-foreground">
+                      <Award className="size-3.5 shrink-0 text-primary" /> {teacher.experience}
+                    </p>
                   </div>
-                )}
-              </div>
-              <div className="p-6">
-                <h3 className="font-display text-xl font-extrabold text-foreground">{teacher.name}</h3>
-                <p className="mt-1 text-sm font-extrabold text-primary">{teacher.subject}</p>
-                <p className="mt-2 text-xs font-bold text-muted-foreground">{teacher.experience}</p>
+                </div>
+                <span className="mt-5 inline-flex w-fit rounded-full bg-primary/10 px-3 py-1 text-xs font-extrabold text-primary">{teacher.subject}</span>
                 <p className="mt-4 text-sm leading-6 text-muted-foreground">{teacher.description}</p>
-              </div>
-            </div>
+              </article>
+            </Reveal>
           ))}
+
+          <Reveal delay={team.length * 80} className="sm:col-span-2 lg:col-span-4">
+            <div className="relative flex h-full flex-col items-start justify-between gap-5 overflow-hidden rounded-3xl bg-primary p-7 text-primary-foreground shadow-xl red-glow sm:flex-row sm:items-center sm:p-9">
+              <div className="pointer-events-none absolute -right-10 -top-16 size-56 rounded-full bg-primary-foreground/10" />
+              <div className="relative">
+                <h3 className="font-display text-2xl font-extrabold sm:text-3xl">Learn with teachers who care</h3>
+                <p className="mt-2 max-w-xl text-sm text-primary-foreground/85">Join The Times Academy and get the guidance, practice, and confidence to move forward.</p>
+              </div>
+              <Button type="button" variant="secondary" size="lg" className="relative shrink-0 rounded-full" onClick={() => openEnroll()}>
+                Enroll Now <ArrowRight />
+              </Button>
+            </div>
+          </Reveal>
         </div>
       </div>
     </section>
@@ -843,13 +842,14 @@ function TeachersSection() {
 }
 
 function TestimonialsSection() {
+  const { testimonials } = useSiteContent();
   const [index, setIndex] = useState(0);
-  const active = testimonials[index] ?? testimonials[0];
+  const active = testimonials[index % testimonials.length];
 
   useEffect(() => {
     const interval = window.setInterval(() => setIndex((value) => (value + 1) % testimonials.length), 4200);
     return () => window.clearInterval(interval);
-  }, []);
+  }, [testimonials.length]);
 
   if (!active) return null;
 
@@ -904,6 +904,7 @@ function MarqueeSection() {
 }
 
 function CtaSection() {
+  const openEnroll = useEnroll();
   return (
     <section className="relative overflow-hidden bg-secondary py-20 text-secondary-foreground sm:py-28">
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,color-mix(in_oklab,var(--brand)_30%,transparent),transparent_30%),radial-gradient(circle_at_85%_75%,color-mix(in_oklab,var(--brand)_20%,transparent),transparent_30%)]" />
@@ -912,8 +913,8 @@ function CtaSection() {
           <h2 className="text-balance font-display text-4xl font-extrabold sm:text-5xl">Ready to Start Your Learning Journey?</h2>
           <p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-secondary-foreground/75">Join The Times Academy and build the knowledge and skills you need for the future.</p>
           <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-            <MagneticButton asChild variant="academy" size="xl">
-              <a href="#contact">Enroll Now</a>
+            <MagneticButton variant="academy" size="xl" onClick={() => openEnroll()}>
+              Enroll Now
             </MagneticButton>
             <MagneticButton asChild variant="academyOutline" size="xl" className="border-secondary-foreground/25 bg-secondary-foreground/10 text-secondary-foreground hover:bg-secondary-foreground/15 hover:text-secondary-foreground">
               <a href="#contact">Contact Us</a>
@@ -925,35 +926,107 @@ function CtaSection() {
   );
 }
 
-function ContactSection() {
-  const [form, setForm] = useState<ContactForm>({ name: "", phone: "", email: "", course: "", message: "" });
+const invalid = "border-destructive focus-visible:ring-destructive";
+
+function EnquiryForm({ initialCourse = "", onDone }: { initialCourse?: string; onDone?: () => void }) {
+  const { classes, courses, contact } = useSiteContent();
+  const [form, setForm] = useState<ContactForm>({ name: "", phone: "", email: "", course: initialCourse, message: "" });
   const [errors, setErrors] = useState<FormErrors>({});
-  const [sent, setSent] = useState(false);
+  const [status, setStatus] = useState<"idle" | "sending" | "saved" | "failed">("idle");
+  const formRef = useRef<HTMLFormElement>(null);
 
   const updateField = (field: keyof ContactForm, value: string) => {
     setForm((current) => ({ ...current, [field]: value }));
     setErrors((current) => ({ ...current, [field]: undefined }));
   };
 
-  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    // Hidden honeypot: real users never fill it, bots do. Pretend success and drop it.
+    if (new FormData(event.currentTarget).get("website")) return setStatus("saved");
     const result = contactSchema.safeParse(form);
     if (!result.success) {
       const nextErrors: FormErrors = {};
       result.error.issues.forEach((issue) => {
         const field = issue.path[0];
-        if (typeof field === "string" && field in form) {
-          nextErrors[field as keyof ContactForm] = issue.message;
-        }
+        if (typeof field === "string" && field in form) nextErrors[field as keyof ContactForm] = issue.message;
       });
       setErrors(nextErrors);
-      setSent(false);
+      requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus());
       return;
     }
     setErrors({});
-    setSent(true);
+    const { name, phone, email, course, message } = result.data;
+    if (!supabase) {
+      // No backend configured: hand the enquiry over via WhatsApp so it is never lost.
+      window.open(whatsappUrl(contact.whatsappNumber, `Hello, I am ${name} (${phone}, ${email}). Interested in: ${course}. ${message}`), "_blank", "noopener");
+      setStatus("saved");
+      return;
+    }
+    setStatus("sending");
+    const { error } = await supabase.from("enrollments").insert(result.data);
+    if (error) console.error(error);
+    setStatus(error ? "failed" : "saved");
   };
 
+  if (status === "saved") {
+    return (
+      <div className="rounded-2xl bg-brand-muted p-6 text-center">
+        <CheckCircle2 className="mx-auto mb-3 size-10 text-primary" />
+        <p className="font-display text-xl font-extrabold text-foreground">Thank you!</p>
+        <p className="mt-2 text-sm font-bold text-muted-foreground">We have received your details and will contact you soon.</p>
+        {onDone && <Button type="button" variant="academy" className="mt-5" onClick={onDone}>Close</Button>}
+      </div>
+    );
+  }
+
+  const options = [...classes.map((item) => item.title), "English Language", ...courses.map((item) => item.title)];
+  if (initialCourse && !options.includes(initialCourse)) options.push(initialCourse);
+
+  return (
+    <form ref={formRef} onSubmit={onSubmit} noValidate>
+      <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
+      <div className="grid gap-5 sm:grid-cols-2">
+        <FormField label="Name" error={errors.name}>
+          <Input value={form.name} onChange={(event) => updateField("name", event.target.value)} placeholder="Your full name" autoComplete="name" maxLength={80} aria-invalid={!!errors.name} className={cn("h-12 rounded-2xl bg-surface px-4", errors.name && invalid)} />
+        </FormField>
+        <FormField label="Phone Number" error={errors.phone}>
+          <Input type="tel" inputMode="tel" value={form.phone} onChange={(event) => updateField("phone", event.target.value.replace(/[^\d+\s-]/g, ""))} placeholder="03XX XXXXXXX" autoComplete="tel" maxLength={16} aria-invalid={!!errors.phone} className={cn("h-12 rounded-2xl bg-surface px-4", errors.phone && invalid)} />
+        </FormField>
+        <FormField label="Email" error={errors.email}>
+          <Input type="email" inputMode="email" value={form.email} onChange={(event) => updateField("email", event.target.value)} placeholder="you@example.com" autoComplete="email" maxLength={120} aria-invalid={!!errors.email} className={cn("h-12 rounded-2xl bg-surface px-4", errors.email && invalid)} />
+        </FormField>
+        <FormField label="Select Class/Course" error={errors.course}>
+          <select
+            value={form.course}
+            onChange={(event) => updateField("course", event.target.value)}
+            aria-invalid={!!errors.course}
+            className={cn("h-12 w-full rounded-2xl border border-input bg-surface px-4 text-sm font-medium text-foreground outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-ring", errors.course && invalid)}
+          >
+            <option value="">Choose an option</option>
+            {options.map((option) => <option key={option} value={option}>{option}</option>)}
+          </select>
+        </FormField>
+        <FormField label="Message (optional)" error={errors.message} className="sm:col-span-2">
+          <Textarea value={form.message} onChange={(event) => updateField("message", event.target.value)} placeholder="Tell us what you want to learn" maxLength={600} aria-invalid={!!errors.message} className={cn("min-h-28 rounded-2xl bg-surface px-4 py-3", errors.message && invalid)} />
+          <span className="mt-1 block text-right text-xs text-muted-foreground">{form.message.length}/600</span>
+        </FormField>
+      </div>
+      {status === "failed" && (
+        <p className="mt-5 rounded-2xl bg-destructive/10 px-4 py-3 text-sm font-bold text-destructive">
+          Sorry, we could not send your details. Please try again or{" "}
+          <a className="underline" href={whatsappUrl(contact.whatsappNumber)} target="_blank" rel="noreferrer">message us on WhatsApp</a>.
+        </p>
+      )}
+      <MagneticButton type="submit" variant="academy" size="xl" className="mt-6 w-full sm:w-auto" disabled={status === "sending"}>
+        {status === "sending" ? "Sending..." : "Submit"} <Send />
+      </MagneticButton>
+    </form>
+  );
+}
+
+function ContactSection() {
+  const { contact } = useSiteContent();
   return (
     <section id="contact" className="bg-surface py-20 sm:py-28">
       <div className="academy-container grid gap-10 lg:grid-cols-[0.85fr_1.15fr]">
@@ -961,54 +1034,32 @@ function ContactSection() {
           <SectionEyebrow>Contact</SectionEyebrow>
           <h2 className="text-balance font-display text-4xl font-extrabold text-foreground sm:text-5xl">Visit or message The Times Academy</h2>
           <div className="mt-8 space-y-4">
-            <ContactInfo icon={MapPin} label="Address" value={contactDetails.address} />
-            <ContactInfo icon={Phone} label="Phone" value={contactDetails.phoneNumber} />
-            <ContactInfo icon={MessageCircle} label="WhatsApp" value={contactDetails.whatsappNumber} />
-            <ContactInfo icon={Mail} label="Email" value={contactDetails.email} />
-            <ContactInfo icon={BookOpen} label="Opening Hours" value={contactDetails.openingHours} />
+            <ContactInfo icon={MapPin} label="Address" value={contact.address} />
+            <ContactInfo icon={Phone} label="Phone" value={contact.phoneNumber} href={`tel:${contact.phoneNumber}`} />
+            <ContactInfo icon={MessageCircle} label="WhatsApp" value={contact.whatsappNumber} href={whatsappUrl(contact.whatsappNumber)} />
+            <ContactInfo icon={Mail} label="Email" value={contact.email} href={`mailto:${contact.email}`} />
+            <ContactInfo icon={BookOpen} label="Opening Hours" value={contact.openingHours} />
           </div>
-          <div className="mt-6 grid h-64 place-items-center rounded-3xl border border-dashed border-primary/35 bg-paper p-6 text-center shadow-sm">
-            <div>
-              <MapPin className="mx-auto mb-3 size-9 text-primary" />
-              <p className="font-display text-xl font-extrabold text-foreground">Google Maps Placeholder</p>
-              <p className="mt-2 text-sm text-muted-foreground">The academy map can be connected when the real address is provided.</p>
-            </div>
-          </div>
+          <iframe
+            key={contact.address}
+            title="The Times Academy location"
+            src={`https://maps.google.com/maps?q=${encodeURIComponent(contact.address)}&z=16&output=embed`}
+            loading="lazy"
+            className="mt-6 h-64 w-full rounded-3xl border border-border shadow-sm"
+          />
+          <a
+            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(contact.address)}`}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-3 inline-flex items-center gap-2 text-sm font-extrabold text-primary hover:underline"
+          >
+            <MapPin className="size-4" /> Open in Google Maps
+          </a>
         </Reveal>
-
         <Reveal delay={120}>
-          <form onSubmit={onSubmit} className="rounded-[2rem] border border-border bg-paper p-6 shadow-2xl sm:p-8" noValidate>
-            <div className="grid gap-5 sm:grid-cols-2">
-              <FormField label="Name" error={errors.name}>
-                <Input value={form.name} onChange={(event) => updateField("name", event.target.value)} placeholder="Your name" className="h-12 rounded-2xl bg-surface px-4" />
-              </FormField>
-              <FormField label="Phone Number" error={errors.phone}>
-                <Input value={form.phone} onChange={(event) => updateField("phone", event.target.value)} placeholder="Your phone number" className="h-12 rounded-2xl bg-surface px-4" />
-              </FormField>
-              <FormField label="Email" error={errors.email}>
-                <Input type="email" value={form.email} onChange={(event) => updateField("email", event.target.value)} placeholder="Your email" className="h-12 rounded-2xl bg-surface px-4" />
-              </FormField>
-              <FormField label="Select Class/Course" error={errors.course}>
-                <select
-                  value={form.course}
-                  onChange={(event) => updateField("course", event.target.value)}
-                  className="h-12 w-full rounded-2xl border border-input bg-surface px-4 text-sm font-medium text-foreground outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-ring"
-                >
-                  <option value="">Choose an option</option>
-                  {academicClasses.map((item) => <option key={item.title} value={item.title}>{item.title}</option>)}
-                  {englishFeatures.map((item) => <option key={item.title} value={item.title}>{item.title}</option>)}
-                  {professionalCourses.map((item) => <option key={item.title} value={item.title}>{item.title}</option>)}
-                </select>
-              </FormField>
-              <FormField label="Message" error={errors.message} className="sm:col-span-2">
-                <Textarea value={form.message} onChange={(event) => updateField("message", event.target.value)} placeholder="Tell us what you want to learn" className="min-h-32 rounded-2xl bg-surface px-4 py-3" />
-              </FormField>
-            </div>
-            {sent && <p className="mt-5 rounded-2xl bg-brand-muted px-4 py-3 text-sm font-bold text-primary">Thank you. Your message is ready to be connected to the academy contact system.</p>}
-            <MagneticButton type="submit" variant="academy" size="xl" className="mt-6 w-full sm:w-auto">
-              Submit <Send />
-            </MagneticButton>
-          </form>
+          <div className="rounded-[2rem] border border-border bg-paper p-6 shadow-2xl sm:p-8">
+            <EnquiryForm />
+          </div>
         </Reveal>
       </div>
     </section>
@@ -1016,13 +1067,20 @@ function ContactSection() {
 }
 
 function Footer() {
+  const { contact, courses } = useSiteContent();
+  const socials = [
+    { Icon: Facebook, href: contact.facebook, label: "Facebook" },
+    { Icon: Instagram, href: contact.instagram, label: "Instagram" },
+    { Icon: Youtube, href: contact.youtube, label: "YouTube" },
+    { Icon: MessageCircle, href: whatsappUrl(contact.whatsappNumber), label: "WhatsApp" },
+  ].filter((item) => item.href);
   return (
     <footer className="bg-secondary py-12 text-secondary-foreground">
       <div className="academy-container grid gap-10 md:grid-cols-[1.2fr_0.8fr_0.8fr_0.8fr]">
         <div>
           <div className="flex items-center gap-3">
             <span className="grid size-14 place-items-center overflow-hidden rounded-2xl border border-secondary-foreground/10 bg-paper">
-              <img src={logoAsset.url} alt="The Times Academy logo" loading="lazy" className="h-full w-full object-contain" />
+              <img src={logoAsset} alt="The Times Academy logo" loading="lazy" className="h-full w-full object-contain" />
             </span>
             <div>
               <h3 className="font-display text-xl font-extrabold">The Times Academy</h3>
@@ -1031,13 +1089,13 @@ function Footer() {
           </div>
           <p className="mt-6 text-sm text-secondary-foreground/60">© 2026 The Times Academy. All Rights Reserved.</p>
         </div>
-        <FooterLinks title="Quick Links" links={["Home", "About", "Classes", "Courses", "Teachers", "Contact"]} />
-        <FooterLinks title="Courses" links={["Classes 1–12", "English Language", ...professionalCourses.map((course) => course.title)]} />
+        <FooterLinks title="Quick Links" links={[["Home", "#home"], ["About", "#about"], ["Classes", "#classes"], ["Courses", "#courses"], ["Teachers", "#teachers"], ["Contact", "#contact"]]} />
+        <FooterLinks title="Courses" links={[["Classes 1–12", "#classes"], ["English Language", "#english"], ...courses.map((course): [string, string] => [course.title, "#courses"])]} />
         <div>
           <h4 className="font-display text-lg font-extrabold">Social</h4>
           <div className="mt-4 flex gap-3">
-            {[Facebook, Instagram, Youtube, MessageCircle].map((Icon, index) => (
-              <a key={index} href="#contact" className="grid size-11 place-items-center rounded-full border border-secondary-foreground/15 text-secondary-foreground/75 transition-colors hover:border-primary hover:text-primary" aria-label="Social media link">
+            {socials.map(({ Icon, href, label }) => (
+              <a key={label} href={href} target="_blank" rel="noreferrer" className="grid size-11 place-items-center rounded-full border border-secondary-foreground/15 text-secondary-foreground/75 transition-colors hover:border-primary hover:text-primary" aria-label={label}>
                 <Icon className="size-5" />
               </a>
             ))}
@@ -1048,7 +1106,7 @@ function Footer() {
   );
 }
 
-function ContactInfo({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: string }) {
+function ContactInfo({ icon: Icon, label, value, href }: { icon: LucideIcon; label: string; value: string; href?: string }) {
   return (
     <div className="flex gap-4 rounded-3xl border border-border bg-paper p-4 shadow-sm">
       <div className="grid size-11 shrink-0 place-items-center rounded-2xl bg-brand-muted text-primary">
@@ -1056,7 +1114,7 @@ function ContactInfo({ icon: Icon, label, value }: { icon: LucideIcon; label: st
       </div>
       <div>
         <p className="text-sm font-extrabold text-foreground">{label}</p>
-        <p className="mt-1 text-sm text-muted-foreground">{value}</p>
+        {href ? <a href={href} className="mt-1 block text-sm text-muted-foreground hover:text-primary" {...(href.startsWith("http") && { target: "_blank", rel: "noreferrer" })}>{value}</a> : <p className="mt-1 text-sm text-muted-foreground">{value}</p>}
       </div>
     </div>
   );
@@ -1067,19 +1125,19 @@ function FormField({ label, error, className, children }: { label: string; error
     <label className={cn("block", className)}>
       <span className="mb-2 block text-sm font-extrabold text-foreground">{label}</span>
       {children}
-      {error && <span className="mt-2 block text-xs font-bold text-primary">{error}</span>}
+      {error && <span role="alert" className="mt-2 block text-xs font-bold text-destructive">{error}</span>}
     </label>
   );
 }
 
-function FooterLinks({ title, links }: { title: string; links: string[] }) {
+function FooterLinks({ title, links }: { title: string; links: Array<[string, string]> }) {
   return (
     <div>
       <h4 className="font-display text-lg font-extrabold">{title}</h4>
       <div className="mt-4 space-y-3">
-        {links.map((link) => (
-          <a key={link} href={link === "Home" ? "#home" : `#${link.toLowerCase().split(" ")[0]}`} className="block text-sm text-secondary-foreground/65 transition-colors hover:text-primary">
-            {link}
+        {links.map(([label, href]) => (
+          <a key={label} href={href} className="block text-sm text-secondary-foreground/65 transition-colors hover:text-primary">
+            {label}
           </a>
         ))}
       </div>

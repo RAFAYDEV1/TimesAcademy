@@ -181,6 +181,18 @@
   html {
     scroll-behavior: smooth;
   }
+
+  /* Default view = 85% on desktop. Everything is rem-based, so this scales the whole UI; change 85% to taste. Phones/tablets stay at 100%. */
+  @media (min-width: 1024px) {
+    html {
+      font-size: 85%;
+    }
+  }
+
+  /* Fixed navbar would otherwise cover the top of the section an anchor link jumps to. */
+  section[id]:not(#home) {
+    scroll-margin-top: 4.5rem;
+  }
 }
 
 @keyframes float-soft {
@@ -245,7 +257,7 @@
 }
 
 @utility academy-container {
-  width: min(1180px, calc(100% - 2rem));
+  width: min(73.75rem, calc(100% - 2rem));
   margin-inline: auto;
 }
 
@@ -302,5 +314,25 @@
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
     transition-duration: 0.001ms !important;
+  }
+}
+
+@keyframes splash-bar {
+  from {
+    width: 0%;
+  }
+  to {
+    width: 100%;
+  }
+}
+
+@keyframes splash-pop {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
 }

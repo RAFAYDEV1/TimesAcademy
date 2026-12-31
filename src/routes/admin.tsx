@@ -1,15 +1,15 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowDown, ArrowUp, ExternalLink, LogOut, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ExternalLink, Globe, GraduationCap, Inbox, Languages, Laptop, LogOut, Menu, MessageSquareQuote, Plus, RefreshCw, Save, Sparkles, Trash2, UserPlus, Users, X, type LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { fetchContent, type SiteContent } from "@/lib/content";
 import { iconNames } from "@/lib/icons";
-import { supabase } from "@/lib/supabase";
+import { signupClient, supabase } from "@/lib/supabase";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({ meta: [{ title: "Admin | The Times Academy" }, { name: "robots", content: "noindex" }] }),
@@ -64,7 +64,7 @@ function Admin() {
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
-  return <main className="grid min-h-screen place-items-center bg-surface p-4">{children}</main>;
+  return <main className="grid min-h-screen place-items-center bg-[radial-gradient(circle_at_20%_10%,color-mix(in_oklab,var(--brand)_16%,transparent),transparent_40%),var(--surface)] p-4">{children}</main>;
 }
 
 function Card({ children }: { children: React.ReactNode }) {
@@ -88,8 +88,9 @@ function Login() {
 
   return (
     <Card>
-      <h1 className="font-display text-2xl font-extrabold">Admin login</h1>
-      <p className="mt-1 text-sm text-muted-foreground">The Times Academy CMS</p>
+      <div className="mb-2 grid size-12 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-lg"><GraduationCap className="size-6" /></div>
+      <h1 className="font-display text-2xl font-extrabold">Welcome back</h1>
+      <p className="mt-1 text-sm text-muted-foreground">Sign in to manage The Times Academy website.</p>
       <form onSubmit={onSubmit} className="mt-6 space-y-4">
         <Input type="email" required autoComplete="username" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className="h-12 rounded-2xl" />
         <Input type="password" required autoComplete="current-password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} className="h-12 rounded-2xl" />
@@ -153,9 +154,9 @@ const sections = {
 
 type Item = Record<string, unknown>;
 
-const tabs: Array<[string, string]> = [
-  ["queries", "Queries"], ["site", "Site info"], ["classes", "Classes"], ["courses", "Courses"],
-  ["english", "English"], ["why", "Why us & journey"], ["teachers", "Teachers"], ["testimonials", "Testimonials"],
+const tabs: Array<[string, string, LucideIcon]> = [
+  ["queries", "Queries", Inbox], ["site", "Site info", Globe], ["classes", "Classes", GraduationCap], ["courses", "Courses", Laptop],
+  ["english", "English", Languages], ["why", "Why us & journey", Sparkles], ["teachers", "Teachers", Users], ["testimonials", "Testimonials", MessageSquareQuote], ["team", "Admin users", UserPlus],
 ];
 const tabPanels: Array<[string, Array<keyof SiteContent>]> = [
   ["site", ["hero", "about", "cta", "contact", "stats", "seo"]], ["classes", ["classes"]], ["courses", ["courses"]],
@@ -163,37 +164,131 @@ const tabPanels: Array<[string, Array<keyof SiteContent>]> = [
 ];
 
 function Dashboard() {
+  const [tab, setTab] = useState("queries");
+  const [open, setOpen] = useState(false);
+  const current = tabs.find(([value]) => value === tab)!;
+  const choose = (value: string) => { setTab(value); setOpen(false); window.scrollTo({ top: 0 }); };
+  const ghost = "justify-start text-secondary-foreground hover:bg-secondary-foreground/10 hover:text-secondary-foreground";
   return (
-    <main className="min-h-screen bg-surface">
-      <header className="border-b border-border bg-paper">
-        <div className="academy-container flex items-center justify-between py-4">
-          <h1 className="font-display text-xl font-extrabold">Times Academy CMS</h1>
-          <div className="flex gap-2">
-            <Button asChild variant="academyOutline" size="sm"><Link to="/"><ExternalLink /> View site</Link></Button>
-            <Button variant="academyOutline" size="sm" onClick={() => supabase?.auth.signOut()}><LogOut /> Sign out</Button>
-          </div>
-        </div>
+    <div className="min-h-screen bg-surface lg:grid lg:grid-cols-[16rem_1fr]">
+      {/* Phone/tablet top bar with the menu button; the sidebar below slides over the page. */}
+      <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-border bg-paper/95 px-4 py-3 backdrop-blur lg:hidden">
+        <Button variant="academyOutline" size="icon" aria-label="Open menu" onClick={() => setOpen(true)}><Menu /></Button>
+        <h1 className="mr-auto font-display text-lg font-extrabold">{current[1]}</h1>
+        <div className="grid size-9 place-items-center rounded-xl bg-primary text-primary-foreground"><GraduationCap className="size-5" /></div>
       </header>
-      <div className="academy-container py-8">
-        <Tabs defaultValue="queries">
-          <TabsList className="h-auto flex-wrap">
-            {tabs.map(([value, label]) => <TabsTrigger key={value} value={value}>{label}</TabsTrigger>)}
-          </TabsList>
-          {/* forceMount keeps each editor alive while hidden, so unsaved edits are not lost when switching tabs. */}
-          <TabsContent value="queries"><Queries /></TabsContent>
-          {tabPanels.map(([value, names]) => (
-            <TabsContent key={value} value={value} forceMount className="space-y-6 data-[state=inactive]:hidden">
-              {names.map((name) => <Editor key={name} name={name} />)}
-            </TabsContent>
+      {open && <div className="fixed inset-0 z-40 bg-black/50 lg:hidden" onClick={() => setOpen(false)} aria-hidden="true" />}
+      <aside className={cn("fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col bg-secondary text-secondary-foreground transition-transform duration-300 lg:sticky lg:top-0 lg:z-auto lg:h-screen lg:w-auto lg:max-w-none lg:translate-x-0 ", open ? "translate-x-0 shadow-2xl lg:shadow-none" : "-translate-x-full")}>
+        <div className="flex items-center justify-between gap-3 p-5 lg:p-6">
+          <div className="flex items-center gap-3">
+            <div className="grid size-10 place-items-center rounded-xl bg-primary text-primary-foreground"><GraduationCap className="size-5" /></div>
+            <div><p className="font-display text-base font-extrabold leading-tight">Times Academy</p><p className="text-xs text-secondary-foreground/60">Content manager</p></div>
+          </div>
+          <Button variant="ghost" size="icon" aria-label="Close menu" className={cn(ghost, "lg:hidden")} onClick={() => setOpen(false)}><X /></Button>
+        </div>
+        <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-3">
+          {tabs.map(([value, label, Icon]) => (
+            <button key={value} type="button" onClick={() => choose(value)} className={cn("flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-bold transition-colors", tab === value ? "bg-primary text-primary-foreground shadow-lg" : "text-secondary-foreground/75 hover:bg-secondary-foreground/10 hover:text-secondary-foreground")}>
+              <Icon className="size-4" /> {label}
+            </button>
           ))}
-        </Tabs>
-      </div>
-    </main>
+        </nav>
+        <div className="flex flex-col gap-1 border-t border-secondary-foreground/10 p-3">
+          <Button asChild variant="ghost" size="sm" className={ghost}><Link to="/"><ExternalLink /> View site</Link></Button>
+          <Button variant="ghost" size="sm" className={ghost} onClick={() => supabase?.auth.signOut()}><LogOut /> Sign out</Button>
+        </div>
+      </aside>
+      <main className="min-w-0 p-4 sm:p-8">
+        <h1 className="mb-6 hidden font-display text-3xl font-extrabold lg:block">{current[1]}</h1>
+        {tab === "queries" && <Queries />}
+        {tab === "team" && <Team />}
+        {/* Kept mounted (just hidden) so unsaved edits survive switching tabs. */}
+        {tabPanels.map(([value, names]) => (
+          <div key={value} className={cn("space-y-6", tab !== value && "hidden")}>
+            {names.map((name) => <Editor key={name} name={name} />)}
+          </div>
+        ))}
+      </main>
+    </div>
+  );
+}
+
+type Admin = { user_id: string; email: string };
+
+function Team() {
+  const [admins, setAdmins] = useState<Admin[] | null>(null);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const load = useCallback(async () => {
+    const { data, error } = await supabase!.rpc("list_admins");
+    if (error) setMessage({ ok: false, text: `${error.message} (run supabase/admin-team.sql in Supabase first)` });
+    else setAdmins(data as Admin[]);
+  }, []);
+  useEffect(() => { void load(); }, [load]);
+
+  const add = async (event: FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    setMessage(null);
+    const address = email.trim().toLowerCase();
+    // With a password: create the account first (on a separate client so this admin stays signed in). Without: grant an existing account.
+    if (password) {
+      const { error } = await signupClient!.auth.signUp({ email: address, password });
+      if (error) { setBusy(false); return setMessage({ ok: false, text: error.message }); }
+    }
+    const { error } = await supabase!.rpc("add_admin", { p_email: address });
+    setBusy(false);
+    if (error) return setMessage({ ok: false, text: error.message });
+    setEmail(""); setPassword("");
+    setMessage({ ok: true, text: password ? "Admin added. If email confirmation is on, they must confirm their email before signing in." : "Admin access granted." });
+    void load();
+  };
+  const remove = async (admin: Admin) => {
+    if (!window.confirm(`Remove admin access for ${admin.email}?`)) return;
+    const { error } = await supabase!.rpc("remove_admin", { p_user_id: admin.user_id });
+    if (error) setMessage({ ok: false, text: error.message });
+    else setAdmins((current) => current?.filter((row) => row.user_id !== admin.user_id) ?? null);
+  };
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
+      <section className="rounded-3xl border border-border bg-paper p-4 shadow-sm sm:p-6">
+        <h2 className="mb-4 font-display text-xl font-extrabold">People with CMS access {admins && <span className="text-muted-foreground">({admins.length})</span>}</h2>
+        {admins === null ? <p className="text-muted-foreground">Loading…</p> : (
+          <ul className="divide-y divide-border">
+            {admins.map((admin) => (
+              <li key={admin.user_id} className="flex items-center gap-3 py-3">
+                <span className="grid size-9 place-items-center rounded-full bg-primary/10 text-sm font-extrabold uppercase text-primary">{admin.email.charAt(0)}</span>
+                <span className="mr-auto truncate font-bold">{admin.email}</span>
+                <Button variant="ghost" size="icon" aria-label={`Remove ${admin.email}`} onClick={() => void remove(admin)}><Trash2 className="text-destructive" /></Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <form onSubmit={add} className="space-y-3 self-start rounded-3xl border border-border bg-paper p-4 shadow-sm sm:p-6">
+        <h2 className="font-display text-xl font-extrabold">Add an admin</h2>
+        <Input type="email" required placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className="rounded-xl bg-surface" />
+        <Input type="password" minLength={8} autoComplete="new-password" placeholder="Password for a new account (min 8)" value={password} onChange={(e) => setPassword(e.target.value)} className="rounded-xl bg-surface" />
+        <p className="text-xs text-muted-foreground">Leave the password empty to give admin access to someone who already has an account.</p>
+        {message && <p className={cn("rounded-xl px-4 py-2 text-sm font-bold", message.ok ? "bg-emerald-50 text-emerald-700" : "bg-destructive/10 text-destructive")}>{message.text}</p>}
+        <Button type="submit" variant="academy" className="w-full" disabled={busy}><UserPlus /> {busy ? "Adding…" : "Add admin"}</Button>
+      </form>
+    </div>
   );
 }
 
 type Enquiry = { id: string; name: string; phone: string; email: string; course: string; message: string; status: string; created_at: string };
 const statuses = ["new", "contacted", "enrolled", "closed"];
+const statusStyle: Record<string, string> = {
+  new: "border-primary/30 bg-primary/10 text-primary",
+  contacted: "border-amber-300 bg-amber-50 text-amber-700",
+  enrolled: "border-emerald-300 bg-emerald-50 text-emerald-700",
+  closed: "border-border bg-muted text-muted-foreground",
+};
 
 function Queries() {
   const [rows, setRows] = useState<Enquiry[] | null>(null);
@@ -221,6 +316,17 @@ function Queries() {
 
   const shown = rows?.filter((row) => filter === "all" || row.status === filter) ?? [];
   return (
+    <div className="space-y-5">
+    {rows && (
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {statuses.map((status) => (
+          <button key={status} type="button" onClick={() => setFilter(filter === status ? "all" : status)} className={cn("rounded-2xl border bg-paper p-4 text-left shadow-sm transition-all hover:-translate-y-0.5", filter === status ? "border-primary ring-2 ring-primary/30" : "border-border")}>
+            <p className="text-xs font-extrabold uppercase text-muted-foreground">{status}</p>
+            <p className="mt-1 font-display text-3xl font-extrabold">{rows.filter((row) => row.status === status).length}</p>
+          </button>
+        ))}
+      </div>
+    )}
     <div className="rounded-3xl border border-border bg-paper p-4 shadow-sm sm:p-6">
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <h2 className="mr-auto font-display text-xl font-extrabold">Enrollment queries {rows && <span className="text-muted-foreground">({shown.length})</span>}</h2>
@@ -232,7 +338,30 @@ function Queries() {
       </div>
       {error && <p className="mb-3 text-sm font-bold text-destructive">{error}</p>}
       {rows === null ? <p className="text-muted-foreground">Loading…</p> : shown.length === 0 ? <p className="text-muted-foreground">No queries yet.</p> : (
-        <div className="overflow-x-auto">
+        <>
+        <ul className="space-y-3 md:hidden">
+          {shown.map((row) => (
+            <li key={row.id} className="rounded-2xl border border-border bg-surface p-4">
+              <div className="flex items-start gap-2">
+                <div className="mr-auto min-w-0">
+                  <p className="truncate font-bold">{row.name}</p>
+                  <p className="text-xs text-muted-foreground">{new Date(row.created_at).toLocaleString()}</p>
+                </div>
+                <Button variant="ghost" size="icon" aria-label="Delete" onClick={() => void remove(row.id)}><Trash2 className="text-destructive" /></Button>
+              </div>
+              <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                <a className="font-bold text-primary" href={`tel:${row.phone}`}>{row.phone}</a>
+                <a className="min-w-0 truncate text-muted-foreground" href={`mailto:${row.email}`}>{row.email}</a>
+              </div>
+              <p className="mt-2 text-sm font-bold">{row.course}</p>
+              {row.message && <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">{row.message}</p>}
+              <select value={row.status} onChange={(e) => void setStatus(row.id, e.target.value)} className={cn("mt-3 h-9 rounded-full border px-3 text-xs font-extrabold uppercase", statusStyle[row.status] ?? statusStyle["closed"])}>
+                {statuses.map((status) => <option key={status} value={status}>{status}</option>)}
+              </select>
+            </li>
+          ))}
+        </ul>
+        <div className="hidden overflow-x-auto md:block">
           <Table>
             <TableHeader>
               <TableRow><TableHead>Date</TableHead><TableHead>Name</TableHead><TableHead>Contact</TableHead><TableHead>Class / course</TableHead><TableHead>Message</TableHead><TableHead>Status</TableHead><TableHead /></TableRow>
@@ -249,7 +378,7 @@ function Queries() {
                   <TableCell>{row.course}</TableCell>
                   <TableCell className="max-w-xs whitespace-pre-wrap text-sm text-muted-foreground">{row.message}</TableCell>
                   <TableCell>
-                    <select value={row.status} onChange={(e) => void setStatus(row.id, e.target.value)} className="h-9 rounded-lg border border-input bg-surface px-2 text-sm font-bold">
+                    <select value={row.status} onChange={(e) => void setStatus(row.id, e.target.value)} className={cn("h-9 rounded-full border px-3 text-xs font-extrabold uppercase", statusStyle[row.status] ?? statusStyle["closed"])}>
                       {statuses.map((status) => <option key={status} value={status}>{status}</option>)}
                     </select>
                   </TableCell>
@@ -259,7 +388,9 @@ function Queries() {
             </TableBody>
           </Table>
         </div>
+        </>
       )}
+    </div>
     </div>
   );
 }
@@ -271,13 +402,16 @@ function Editor({ name }: { name: keyof SiteContent }) {
   const [data, setData] = useState<Item[] | null>(null);
   const [message, setMessage] = useState("");
   const [loadError, setLoadError] = useState("");
+  const [saved, setSaved] = useState("");
 
   useEffect(() => {
     // strict: a failed read must not show defaults, or the next Save would overwrite real content with them.
     fetchContent(true)
       .then((content) => {
         const value = content[name] as unknown as Item | Item[];
-        setData(structuredClone(Array.isArray(value) ? value : [value]));
+        const loaded = structuredClone(Array.isArray(value) ? value : [value]);
+        setData(loaded);
+        setSaved(JSON.stringify(loaded));
       })
       .catch((error: Error) => setLoadError(error.message));
   }, [name]);
@@ -285,6 +419,7 @@ function Editor({ name }: { name: keyof SiteContent }) {
   if (loadError) return <p className="rounded-2xl bg-destructive/10 p-4 text-sm font-bold text-destructive">Could not load “{title}”: {loadError}. Reload the page before editing.</p>;
   if (data === null) return <p className="text-muted-foreground">Loading…</p>;
 
+  const dirty = JSON.stringify(data) !== saved;
   const edit = (index: number, key: string, value: unknown) => setData(data.map((item, i) => (i === index ? { ...item, [key]: value } : item)));
   const move = (index: number, by: number) => {
     const next = [...data];
@@ -300,23 +435,27 @@ function Editor({ name }: { name: keyof SiteContent }) {
       return copy;
     });
     const { error } = await supabase!.from("site_content").upsert({ key: name, value: list ? clean : clean[0], updated_at: new Date().toISOString() });
+    if (!error) setSaved(JSON.stringify(data));
     setMessage(error ? `Error: ${error.message}` : "Saved. The live site shows it on its next load.");
   };
 
   return (
     <section className="rounded-3xl border border-border bg-paper p-4 shadow-sm sm:p-6">
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <h2 className="mr-auto font-display text-xl font-extrabold">{title}</h2>
+      <div className="sticky top-0 z-10 -mx-4 -mt-4 mb-4 flex flex-wrap items-center gap-3 rounded-t-3xl border-b border-border bg-paper/90 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mt-6 sm:px-6">
+        <h2 className="font-display text-xl font-extrabold">{title}</h2>
+        {dirty && <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-extrabold text-amber-700">Unsaved changes</span>}
+        <span className="mr-auto" />
         {list && <Button variant="academyOutline" size="sm" onClick={() => setData([...data, { ...blank }])}><Plus /> Add</Button>}
-        <Button variant="academy" size="sm" onClick={() => void save()}>Save changes</Button>
+        <Button variant="academy" size="sm" disabled={!dirty} onClick={() => void save()}><Save /> Save changes</Button>
       </div>
-      {message && <p className="mb-3 text-sm font-bold text-primary">{message}</p>}
+      {message && <p className={cn("mb-3 rounded-xl px-4 py-2 text-sm font-bold", message.startsWith("Error") ? "bg-destructive/10 text-destructive" : "bg-emerald-50 text-emerald-700")}>{message}</p>}
       <div className="space-y-3">
         {data.map((item, index) => (
           <details key={index} open={!list} className="rounded-2xl border border-border bg-surface p-4">
             {list && (
               <summary className="flex cursor-pointer items-center gap-2 font-bold">
-                <span className="mr-auto">{String(item[fields[0]!.key] ?? "") || `Item ${index + 1}`}</span>
+                <span className="grid size-7 place-items-center rounded-full bg-primary/10 text-xs font-extrabold text-primary">{index + 1}</span>
+                <span className="mr-auto truncate">{String(item[fields[0]!.key] ?? "") || `Item ${index + 1}`}</span>
                 <span onClick={(e) => e.preventDefault()} className="flex gap-1">
                   <Button type="button" variant="ghost" size="icon" aria-label="Move up" disabled={index === 0} onClick={() => move(index, -1)}><ArrowUp /></Button>
                   <Button type="button" variant="ghost" size="icon" aria-label="Move down" disabled={index === data.length - 1} onClick={() => move(index, 1)}><ArrowDown /></Button>

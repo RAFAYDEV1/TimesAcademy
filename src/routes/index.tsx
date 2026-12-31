@@ -65,15 +65,28 @@ export const Route = createFileRoute("/")({
 });
 
 const navItems = [
-  { label: "Home", href: "#home" },
-  { label: "About", href: "#about" },
-  { label: "Classes", href: "#classes" },
-  { label: "Courses", href: "#courses" },
-  { label: "Why Us", href: "#why-us" },
-  { label: "Teachers", href: "#teachers" },
-  { label: "Contact", href: "#contact" },
+  { label: "Home", id: "home" },
+  { label: "About", id: "about" },
+  { label: "Classes", id: "classes" },
+  { label: "Language", id: "english" },
+  { label: "Courses", id: "courses" },
+  { label: "Why Us", id: "why-us" },
+  { label: "Teachers", id: "teachers" },
+  { label: "Contact", id: "contact" },
 ];
-const navIds = navItems.map((item) => item.href.slice(1));
+
+// Every section, top to bottom: drives the navbar highlight.
+const sectionIds = ["home", "about", "classes", "english", "courses", "why-us", "journey", "teachers", "testimonials", "contact"];
+
+/** The navbar item to highlight: the nearest nav entry at or above the current section. */
+function navActiveFor(current: string) {
+  let result = navItems[0]!.id;
+  for (const id of sectionIds) {
+    if (navItems.some((item) => item.id === id)) result = id;
+    if (id === current) break;
+  }
+  return result;
+}
 
 // Pakistani local number 03xx... -> international 923xx...
 const whatsappUrl = (number: string, text = "") =>
@@ -103,7 +116,7 @@ function EnrollProvider({ children }: { children: ReactNode }) {
 type FormErrors = Partial<Record<keyof ContactForm, string>>;
 
 function Index() {
-  const activeSection = useActiveSection(navIds);
+  const current = useActiveSection(sectionIds);
   const content = Route.useLoaderData();
 
   return (
@@ -112,8 +125,9 @@ function Index() {
       <SplashScreen />
     <main className="min-h-screen overflow-x-clip bg-background text-foreground selection:bg-primary selection:text-primary-foreground">
       <ScrollProgress />
+      <ScrollWaves />
       <CustomCursor />
-      <Navbar activeSection={activeSection} />
+      <Navbar activeSection={navActiveFor(current)} />
       <HeroSection />
       <StatsSection />
       <AboutSection />
@@ -182,6 +196,60 @@ function SplashScreen() {
   );
 }
 
+// Light decorative layer fixed over the page: glowing orbs and outlined study icons that float past at different
+// speeds (parallax) and spin as you scroll, so something is always drifting until the end of the page.
+const FLOATERS: Array<{ icon: LucideIcon; left: string; size: number; speed: number; spin: number; start: number }> = [
+  { icon: GraduationCap, left: "6%", size: 46, speed: 0.35, spin: 0.05, start: 0.1 },
+  { icon: BookOpen, left: "90%", size: 40, speed: 0.55, spin: -0.06, start: 0.45 },
+  { icon: Code2, left: "14%", size: 36, speed: 0.8, spin: 0.04, start: 0.75 },
+  { icon: Laptop, left: "82%", size: 44, speed: 0.28, spin: -0.04, start: 0.9 },
+  { icon: Star, left: "48%", size: 24, speed: 0.65, spin: 0.1, start: 0.3 },
+  { icon: Sparkles, left: "70%", size: 28, speed: 0.45, spin: -0.08, start: 0.6 },
+];
+const ORBS = [
+  { left: "-6%", top: "10%", size: 360, speed: 0.12, color: "var(--brand)" },
+  { left: "86%", top: "55%", size: 420, speed: -0.1, color: "var(--ink)" },
+];
+function ScrollWaves() {
+  const floaters = useRef<Array<HTMLDivElement | null>>([]);
+  const orbs = useRef<Array<HTMLDivElement | null>>([]);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const y = window.scrollY;
+      const span = window.innerHeight + 200;
+      FLOATERS.forEach((fl, i) => {
+        const el = floaters.current[i];
+        const pos = ((((fl.start * span - y * fl.speed) % span) + span) % span) - 100;
+        if (el) el.style.transform = `translateY(${pos}px) rotate(${y * fl.spin}deg)`;
+      });
+      ORBS.forEach((o, i) => {
+        const el = orbs.current[i];
+        if (el) el.style.transform = `translateY(${Math.sin(y / 700 + i * 3) * 120 - y * o.speed * 0.2}px)`;
+      });
+    };
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => { window.removeEventListener("scroll", onScroll); window.removeEventListener("resize", onScroll); cancelAnimationFrame(frame); };
+  }, []);
+  return (
+    <div className="pointer-events-none fixed inset-0 z-[5] hidden overflow-hidden md:block" aria-hidden="true">
+      {ORBS.map((o, i) => (
+        <div key={i} ref={(el) => { orbs.current[i] = el; }} className="absolute rounded-full blur-3xl will-change-transform" style={{ left: o.left, top: o.top, width: o.size, height: o.size, background: o.color, opacity: 0.07 }} />
+      ))}
+      {FLOATERS.map((fl, i) => (
+        <div key={i} ref={(el) => { floaters.current[i] = el; }} className="absolute top-0 will-change-transform" style={{ left: fl.left }}>
+          <fl.icon width={fl.size} height={fl.size} strokeWidth={1.25} className={i % 2 ? "text-ink/15" : "text-primary/25"} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function ScrollProgress() {
   // Owned here (not by Index) so scrolling only re-renders this 1px bar, not the whole page.
   const progress = useScrollProgress();
@@ -190,6 +258,42 @@ function ScrollProgress() {
       <div className="h-full bg-primary shadow-lg shadow-primary/40" style={{ width: `${progress}%` }} />
     </div>
   );
+}
+
+/**
+ * Scrolls to a section without putting a #hash in the address bar or in the link preview, then re-aims once,
+ * because images and fonts loading mid-scroll can leave a smooth scroll short.
+ */
+let scrollFrame = 0;
+
+function scrollToSection(id: string) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  cancelAnimationFrame(scrollFrame);
+  // Land exactly under the fixed header (overlapping by 1px so no strip of the previous section shows).
+  // Re-read every frame, so images/fonts loading mid-scroll cannot leave it short.
+  const targetTop = () => {
+    const header = document.querySelector("header")?.getBoundingClientRect().height ?? 0;
+    return Math.max(0, el.getBoundingClientRect().top + window.scrollY - (id === "home" ? 0 : header - 1));
+  };
+  const from = window.scrollY;
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const duration = reduce ? 0 : Math.min(1000, 350 + Math.abs(targetTop() - from) * 0.08);
+  const start = performance.now();
+  const takeOver = ["wheel", "touchstart", "keydown"] as const;
+  const stop = () => {
+    cancelAnimationFrame(scrollFrame);
+    takeOver.forEach((type) => window.removeEventListener(type, stop));
+  };
+  takeOver.forEach((type) => window.addEventListener(type, stop, { passive: true }));
+  const step = (now: number) => {
+    const p = duration ? Math.min(1, (now - start) / duration) : 1;
+    // "instant" overrides the page's CSS smooth scrolling, which would otherwise fight this animation.
+    window.scrollTo({ top: from + (targetTop() - from) * (1 - (1 - p) ** 3), behavior: "instant" });
+    if (p < 1) scrollFrame = requestAnimationFrame(step);
+    else stop();
+  };
+  scrollFrame = requestAnimationFrame(step);
 }
 
 function Navbar({ activeSection }: { activeSection: string }) {
@@ -224,7 +328,7 @@ function Navbar({ activeSection }: { activeSection: string }) {
       )}
     >
       <nav className="academy-container grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 py-3 lg:flex lg:justify-between">
-        <a href="#home" className="flex min-w-0 items-center gap-3 lg:shrink-0" aria-label="The Times Academy home">
+        <button type="button" onClick={() => scrollToSection("home")} className="flex min-w-0 items-center gap-3 text-left lg:shrink-0" aria-label="The Times Academy home">
           <span className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-2xl border border-border bg-paper shadow-sm">
             <img src={logoAsset} alt="The Times Academy logo" className="h-full w-full object-contain" />
           </span>
@@ -236,16 +340,16 @@ function Navbar({ activeSection }: { activeSection: string }) {
               Coaching Center
             </span>
           </span>
-        </a>
+        </button>
 
         <div className="hidden items-center lg:flex xl:gap-1">
           {navItems.map((item) => {
-            const id = item.href.replace("#", "");
-            const active = activeSection === id;
+            const active = activeSection === item.id;
             return (
-              <a
-                key={item.href}
-                href={item.href}
+              <button
+                type="button"
+                key={item.id}
+                onClick={() => scrollToSection(item.id)}
                 aria-current={active ? "location" : undefined}
                 className={cn(
                   "relative whitespace-nowrap rounded-full px-3 py-2 text-sm font-bold text-muted-foreground transition-all duration-300 hover:text-foreground xl:px-4",
@@ -259,7 +363,7 @@ function Navbar({ activeSection }: { activeSection: string }) {
                     active ? "scale-x-100" : "scale-x-0",
                   )}
                 />
-              </a>
+              </button>
             );
           })}
         </div>
@@ -294,18 +398,21 @@ function Navbar({ activeSection }: { activeSection: string }) {
       >
         <div className="academy-container flex flex-col gap-2 py-4">
           {navItems.map((item) => (
-            <a
-              key={item.href}
-              href={item.href}
-              onClick={() => setIsOpen(false)}
-              aria-current={activeSection === item.href.slice(1) ? "location" : undefined}
+            <button
+              type="button"
+              key={item.id}
+              onClick={() => {
+                setIsOpen(false);
+                scrollToSection(item.id);
+              }}
+              aria-current={activeSection === item.id ? "location" : undefined}
               className={cn(
-                "rounded-2xl px-4 py-3 text-sm font-bold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground",
-                activeSection === item.href.slice(1) && "bg-brand-muted text-primary",
+                "rounded-2xl px-4 py-3 text-left text-sm font-bold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground",
+                activeSection === item.id && "bg-brand-muted text-primary",
               )}
             >
               {item.label}
-            </a>
+            </button>
           ))}
           <MagneticButton
             variant="academy"
@@ -328,16 +435,9 @@ function HeroSection() {
   const { hero } = useSiteContent();
   const openEnroll = useEnroll();
   const typed = useTypingLoop(hero.typedWords);
-  const [pointer, setPointer] = useState({ x: 0, y: 0 });
-
-  const onPointerMove = (event: MouseEvent<HTMLElement>) => {
-    const rect = event.currentTarget.getBoundingClientRect();
-    setPointer({ x: (event.clientX - rect.left - rect.width / 2) / 28, y: (event.clientY - rect.top - rect.height / 2) / 28 });
-  };
   return (
     <section
       id="home"
-      onMouseMove={onPointerMove}
       className="relative flex min-h-[92vh] items-center overflow-hidden bg-background pt-24 sm:pt-28"
     >
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_18%,color-mix(in_oklab,var(--brand)_14%,transparent),transparent_28%),radial-gradient(circle_at_78%_18%,color-mix(in_oklab,var(--ink)_7%,transparent),transparent_25%),linear-gradient(180deg,var(--background),var(--surface))]" />
@@ -362,10 +462,8 @@ function HeroSection() {
             {hero.tagline}
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <MagneticButton asChild variant="academy" size="xl">
-              <a href="#courses">
-                Explore Courses <ArrowRight />
-              </a>
+            <MagneticButton variant="academy" size="xl" onClick={() => scrollToSection("courses")}>
+              Explore Courses <ArrowRight />
             </MagneticButton>
             <MagneticButton variant="academyOutline" size="xl" onClick={() => openEnroll()}>
               Enroll Now
@@ -377,10 +475,7 @@ function HeroSection() {
         </Reveal>
 
         <Reveal delay={140} className="relative mx-auto w-full max-w-xl lg:max-w-none">
-          <div
-            className="relative rounded-[2rem] border border-border bg-paper p-4 shadow-2xl transition-transform duration-300 red-glow"
-            style={{ transform: `perspective(900px) rotateY(${pointer.x * 0.35}deg) rotateX(${-pointer.y * 0.35}deg)` }}
-          >
+          <HeroTilt className="relative rounded-[2rem] border border-border bg-paper p-4 shadow-2xl red-glow">
             <div className="aspect-[4/3] overflow-hidden rounded-[1.5rem] bg-surface">
               <img src={academyImage} alt="Modern academy classroom" className="h-full w-full object-cover" width={1600} height={1000} />
             </div>
@@ -394,11 +489,41 @@ function HeroSection() {
               <p className="text-sm font-extrabold">Digital skills</p>
               <p className="text-xs text-secondary-foreground/75">AI, Web & Freelancing</p>
             </div>
-          </div>
+          </HeroTilt>
         </Reveal>
       </div>
     </section>
   );
+}
+
+// Tilts toward the cursor only while it is near the card; eased per frame, no React re-renders.
+function HeroTilt({ children, className }: { children: ReactNode; className?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !window.matchMedia("(hover: hover) and (pointer: fine)").matches || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const reach = 120;
+    const target = { x: 0, y: 0 };
+    const cur = { x: 0, y: 0 };
+    let frame = 0;
+    const tick = () => {
+      cur.x += (target.x - cur.x) * 0.12;
+      cur.y += (target.y - cur.y) * 0.12;
+      el.style.transform = `perspective(900px) rotateY(${cur.x.toFixed(2)}deg) rotateX(${cur.y.toFixed(2)}deg)`;
+      frame = Math.abs(target.x - cur.x) + Math.abs(target.y - cur.y) > 0.01 ? requestAnimationFrame(tick) : 0;
+    };
+    const onMove = (e: PointerEvent) => {
+      const r = el.getBoundingClientRect();
+      const near = e.clientX > r.left - reach && e.clientX < r.right + reach && e.clientY > r.top - reach && e.clientY < r.bottom + reach;
+      const clamp = (v: number) => Math.max(-1, Math.min(1, v));
+      target.x = near ? clamp((e.clientX - r.left - r.width / 2) / (r.width / 2)) * 9 : 0;
+      target.y = near ? -clamp((e.clientY - r.top - r.height / 2) / (r.height / 2)) * 9 : 0;
+      if (!frame) frame = requestAnimationFrame(tick);
+    };
+    window.addEventListener("pointermove", onMove, { passive: true });
+    return () => { window.removeEventListener("pointermove", onMove); cancelAnimationFrame(frame); };
+  }, []);
+  return <div ref={ref} className={className} style={{ willChange: "transform" }}>{children}</div>;
 }
 
 function Particles() {
@@ -453,7 +578,7 @@ function StatCard({ stat, delay }: { stat: Stat; delay: number }) {
 function AboutSection() {
   const { about } = useSiteContent();
   return (
-    <section id="about" className="bg-background py-20 sm:py-28">
+    <section id="about" className="fit-screen bg-background py-20 sm:py-28 lg:py-8">
       <div className="academy-container grid items-center gap-12 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
         <Reveal className="relative">
           <div className="overflow-hidden rounded-[2rem] border border-border bg-paper shadow-2xl">
@@ -466,22 +591,22 @@ function AboutSection() {
         </Reveal>
         <Reveal delay={120}>
           <SectionEyebrow>About The Times Academy</SectionEyebrow>
-          <h2 className="text-balance font-display text-4xl font-extrabold leading-tight text-foreground sm:text-5xl">
+          <h2 className="text-balance font-display text-4xl font-extrabold leading-tight text-foreground sm:text-5xl lg:text-4xl">
             {about.title}
           </h2>
-          <p className="mt-6 text-lg leading-8 text-muted-foreground">
+          <p className="mt-6 text-lg leading-8 text-muted-foreground lg:mt-4 lg:text-base lg:leading-7">
             {about.text}
           </p>
-          <div className="mt-8 grid gap-4 sm:grid-cols-2">
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:mt-5 lg:gap-3">
             {about.points.map((item) => (
-              <div key={item} className="flex items-center gap-3 rounded-2xl border border-border bg-paper p-4 shadow-sm">
+              <div key={item} className="flex items-center gap-3 rounded-2xl border border-border bg-paper p-4 shadow-sm lg:p-3">
                 <CheckCircle2 className="size-5 shrink-0 text-primary" />
                 <span className="font-bold text-foreground">{item}</span>
               </div>
             ))}
           </div>
-          <MagneticButton asChild variant="academy" size="xl" className="mt-8">
-            <a href="#why-us">Learn More</a>
+          <MagneticButton variant="academy" size="xl" className="mt-8 lg:mt-5" onClick={() => scrollToSection("why-us")}>
+            Learn More
           </MagneticButton>
         </Reveal>
       </div>
@@ -493,26 +618,26 @@ function ClassesSection() {
   const { classes } = useSiteContent();
   const openEnroll = useEnroll();
   return (
-    <section id="classes" className="bg-surface py-20 sm:py-28">
+    <section id="classes" className="fit-screen bg-surface py-20 sm:py-28 lg:py-8">
       <div className="academy-container">
-        <Reveal className="mx-auto max-w-3xl text-center">
+        <Reveal className="mx-auto max-w-3xl text-center lg:max-w-5xl">
           <SectionEyebrow>Academic Classes</SectionEyebrow>
-          <h2 className="text-balance font-display text-4xl font-extrabold text-foreground sm:text-5xl">Classes 1–12 with confidence-focused learning</h2>
-          <p className="mt-5 text-lg leading-8 text-muted-foreground">Interactive class cards highlight the learning path from strong basics to board-exam preparation.</p>
+          <h2 className="text-balance font-display text-4xl font-extrabold text-foreground sm:text-5xl lg:text-4xl">Classes 1–12 with confidence-focused learning</h2>
+          <p className="mt-5 text-lg leading-8 text-muted-foreground lg:mt-2 lg:text-base lg:leading-7">Interactive class cards highlight the learning path from strong basics to board-exam preparation.</p>
         </Reveal>
-        <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:mt-6 lg:grid-cols-6 lg:gap-3">
           {classes.map((item: ClassItem) => (
-            <TiltCard key={item.title} className={cn("group min-h-72 p-6", item.isBoard && "border-primary/40 bg-brand-muted red-glow",)}>
+            <TiltCard key={item.title} className={cn("group min-h-72 p-6 lg:min-h-0 lg:p-4", item.isBoard && "border-primary/40 bg-brand-muted red-glow",)}>
               <div className="flex items-start justify-between gap-3">
-                <div className="grid size-14 place-items-center rounded-2xl bg-secondary text-2xl font-extrabold text-secondary-foreground transition-transform duration-300 group-hover:scale-110">
+                <div className="grid size-14 place-items-center rounded-2xl bg-secondary text-2xl font-extrabold text-secondary-foreground transition-transform duration-300 group-hover:scale-110 lg:size-10 lg:rounded-xl lg:text-lg">
                   {item.title.match(/\d+/)?.[0] ?? item.title.charAt(0)}
                 </div>
-                {item.isBoard && <span className="rounded-full bg-primary px-3 py-1 text-xs font-extrabold text-primary-foreground">Board Prep</span>}
+                {item.isBoard && <span className="rounded-full bg-primary px-3 py-1 text-xs font-extrabold text-primary-foreground lg:px-2 lg:text-[0.6rem]">Board Prep</span>}
               </div>
-              <h3 className="mt-6 font-display text-xl font-extrabold text-foreground">{item.title}</h3>
-              <p className="mt-3 text-sm leading-6 text-muted-foreground">{item.description}</p>
-              <p className="mt-4 text-sm font-extrabold text-foreground">{item.focus}</p>
-              <Button type="button" onClick={() => openEnroll(item.title)} variant="academyOutline" size="sm" className="mt-6 opacity-100 transition-all duration-300 sm:translate-y-2 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100">
+              <h3 className="mt-6 font-display text-xl font-extrabold text-foreground lg:mt-3 lg:text-base">{item.title}</h3>
+              <p className="mt-3 text-sm leading-6 text-muted-foreground lg:mt-1 lg:line-clamp-2 lg:text-xs lg:leading-5">{item.description}</p>
+              <p className="mt-4 text-sm font-extrabold text-foreground lg:mt-2 lg:line-clamp-2 lg:text-xs">{item.focus}</p>
+              <Button type="button" onClick={() => openEnroll(item.title)} variant="academyOutline" size="sm" className="mt-6 opacity-100 lg:mt-3 transition-all duration-300 sm:translate-y-2 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100">
                 Enroll Now
               </Button>
             </TiltCard>
@@ -527,27 +652,29 @@ function EnglishSection() {
   const { english, englishFeatures } = useSiteContent();
   const openEnroll = useEnroll();
   return (
-    <section id="english" className="relative overflow-hidden bg-background py-20 sm:py-28">
+    <section id="english" className="fit-screen relative overflow-hidden bg-background py-20 sm:py-28 lg:py-8">
       <div className="absolute inset-y-0 right-0 w-1/2 bg-[radial-gradient(circle_at_center,color-mix(in_oklab,var(--brand)_10%,transparent),transparent_55%)]" />
       <div className="academy-container relative grid items-center gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
         <Reveal>
           <SectionEyebrow>English Language Course</SectionEyebrow>
-          <h2 className="text-balance font-display text-4xl font-extrabold text-foreground sm:text-5xl">{english.title}</h2>
-          <p className="mt-5 text-lg leading-8 text-muted-foreground">{english.text}</p>
-          <MagneticButton variant="academy" size="xl" className="mt-8" onClick={() => openEnroll("English Language")}>
+          <h2 className="text-balance font-display text-4xl font-extrabold text-foreground sm:text-5xl lg:text-4xl">{english.title}</h2>
+          <p className="mt-5 text-lg leading-8 text-muted-foreground lg:mt-3 lg:text-base lg:leading-7">{english.text}</p>
+          <MagneticButton variant="academy" size="xl" className="mt-8 lg:mt-5" onClick={() => openEnroll("English Language")}>
             Enroll in English <ArrowRight />
           </MagneticButton>
         </Reveal>
-        <Reveal delay={120} className="grid gap-4 sm:grid-cols-2">
+        <Reveal delay={120} className="grid gap-4 sm:grid-cols-2 lg:gap-3">
           {englishFeatures.map((feature) => {
             const Icon = iconMap[feature.icon] ?? BookOpen;
             return (
-              <div key={feature.title} className="group rounded-3xl border border-border bg-paper p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-xl">
-                <div className="mb-5 flex size-12 items-center justify-center rounded-2xl bg-brand-muted text-primary transition-transform duration-300 group-hover:rotate-3 group-hover:scale-110">
-                  <Icon className="size-6" />
+              <div key={feature.title} className="group rounded-3xl border border-border bg-paper p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-xl lg:flex lg:items-start lg:gap-3 lg:p-4">
+                <div className="mb-5 flex size-12 items-center justify-center rounded-2xl bg-brand-muted text-primary transition-transform duration-300 group-hover:rotate-3 group-hover:scale-110 lg:mb-0 lg:size-10 lg:shrink-0 lg:rounded-xl">
+                  <Icon className="size-6 lg:size-5" />
                 </div>
-                <h3 className="font-display text-xl font-extrabold text-foreground">{feature.title}</h3>
-                <p className="mt-3 text-sm leading-6 text-muted-foreground">{feature.description}</p>
+                <div>
+                  <h3 className="font-display text-xl font-extrabold text-foreground lg:text-base">{feature.title}</h3>
+                  <p className="mt-3 text-sm leading-6 text-muted-foreground lg:mt-1 lg:text-xs lg:leading-5">{feature.description}</p>
+                </div>
               </div>
             );
           })}
@@ -560,14 +687,14 @@ function EnglishSection() {
 function ProfessionalCoursesSection() {
   const { courses } = useSiteContent();
   return (
-    <section id="courses" className="bg-secondary py-20 text-secondary-foreground sm:py-28">
+    <section id="courses" className="fit-screen bg-secondary py-20 text-secondary-foreground sm:py-28 lg:py-6">
       <div className="academy-container">
-        <Reveal className="mx-auto max-w-3xl text-center">
+        <Reveal className="mx-auto max-w-3xl text-center lg:max-w-5xl">
           <SectionEyebrow className="bg-secondary-foreground/10 text-primary">Computer & Professional Courses</SectionEyebrow>
-          <h2 className="text-balance font-display text-4xl font-extrabold sm:text-5xl">Future-Ready Digital Skills</h2>
-          <p className="mt-5 text-lg leading-8 text-secondary-foreground/70">Practical courses that connect technology, creativity, communication, and career confidence.</p>
+          <h2 className="text-balance font-display text-4xl font-extrabold sm:text-5xl lg:text-4xl">Future-Ready Digital Skills</h2>
+          <p className="mt-5 text-lg leading-8 text-secondary-foreground/70 lg:mt-2 lg:text-base lg:leading-7">Practical courses that connect technology, creativity, communication, and career confidence.</p>
         </Reveal>
-        <div className="mt-12 grid gap-5 md:grid-cols-2 xl:grid-cols-5">
+        <div className="mt-12 grid gap-5 md:grid-cols-2 lg:mt-5 lg:grid-cols-5 lg:gap-3">
           {courses.map((course) => (
             <CourseCard key={course.title} course={course} />
           ))}
@@ -596,17 +723,17 @@ function CourseCard({ course }: { course: Course }) {
       onMouseMove={onMove}
       onMouseLeave={() => setStyle({})}
       style={style}
-      className="group relative min-h-80 overflow-hidden sm:min-h-96 rounded-3xl border border-secondary-foreground/10 bg-secondary-foreground/[0.04] p-6 transition-all duration-300 hover:border-primary/60 hover:bg-secondary-foreground/[0.07] hover:shadow-2xl hover:shadow-primary/20"
+      className="group relative min-h-80 overflow-hidden sm:min-h-96 rounded-3xl border border-secondary-foreground/10 bg-secondary-foreground/[0.04] p-6 lg:min-h-0 lg:p-4 lg:pb-14 transition-all duration-300 hover:border-primary/60 hover:bg-secondary-foreground/[0.07] hover:shadow-2xl hover:shadow-primary/20"
     >
       <div className="absolute inset-x-0 top-0 h-1 origin-left scale-x-0 bg-primary transition-transform duration-500 group-hover:scale-x-100" />
-      <div className="grid size-14 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-primary/20 transition-transform duration-300 group-hover:scale-110">
-        <Icon className="size-7" />
+      <div className="grid size-14 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-primary/20 transition-transform duration-300 group-hover:scale-110 lg:size-10 lg:rounded-xl">
+        <Icon className="size-7 lg:size-5" />
       </div>
-      <p className="mt-6 text-xs font-extrabold uppercase tracking-normal text-primary">{course.level}</p>
-      <h3 className="mt-2 font-display text-2xl font-extrabold text-secondary-foreground">{course.title}</h3>
-      <p className="mt-2 text-sm font-bold text-secondary-foreground/80">{course.subtitle}</p>
-      <p className="mt-5 translate-y-3 text-sm leading-6 text-secondary-foreground/65 opacity-90 transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">{course.description}</p>
-      <Button type="button" onClick={() => openEnroll(course.title)} variant="academy" size="sm" className="mt-6 transition-all duration-300 sm:absolute sm:bottom-6 sm:left-6 sm:mt-0 sm:translate-y-3 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100">
+      <p className="mt-6 text-xs font-extrabold uppercase tracking-normal text-primary lg:mt-3 lg:text-[0.65rem]">{course.level}</p>
+      <h3 className="mt-2 font-display text-2xl font-extrabold text-secondary-foreground lg:mt-1 lg:text-base lg:leading-5">{course.title}</h3>
+      <p className="mt-2 text-sm font-bold text-secondary-foreground/80 lg:hidden">{course.subtitle}</p>
+      <p className="mt-5 translate-y-3 text-sm leading-6 text-secondary-foreground/65 lg:mt-2 lg:line-clamp-3 lg:text-xs lg:leading-5 opacity-90 transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">{course.description}</p>
+      <Button type="button" onClick={() => openEnroll(course.title)} variant="academy" size="sm" className="mt-6 transition-all duration-300 sm:absolute sm:bottom-6 sm:left-6 sm:mt-0 lg:bottom-4 lg:left-4 sm:translate-y-3 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100">
         Enroll Now
       </Button>
     </div>
@@ -616,18 +743,18 @@ function CourseCard({ course }: { course: Course }) {
 function WhyChooseSection() {
   const { whyChoose } = useSiteContent();
   return (
-    <section id="why-us" className="bg-background py-20 sm:py-28">
+    <section id="why-us" className="fit-screen bg-background py-20 sm:py-28 lg:py-8">
       <div className="academy-container">
         <Reveal className="max-w-3xl">
           <SectionEyebrow>Why Choose The Times Academy</SectionEyebrow>
-          <h2 className="text-balance font-display text-4xl font-extrabold text-foreground sm:text-5xl">Complete learning support for school, language, and career skills</h2>
+          <h2 className="text-balance font-display text-4xl font-extrabold text-foreground sm:text-5xl lg:text-4xl">Complete learning support for school, language, and career skills</h2>
         </Reveal>
-        <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:mt-6 lg:grid-cols-4 lg:gap-3">
           {whyChoose.map((item, index) => {
             const Icon = iconMap[item.icon] ?? Award;
             return (
-              <Reveal key={item.title} delay={index * 45} className="group rounded-3xl border border-border bg-paper p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-primary/35 hover:shadow-xl">
-                <div className="mb-5 grid size-12 place-items-center rounded-2xl bg-brand-muted text-primary transition-transform duration-300 group-hover:rotate-6 group-hover:scale-110">
+              <Reveal key={item.title} delay={index * 45} className="group rounded-3xl border border-border bg-paper p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-primary/35 hover:shadow-xl lg:p-4">
+                <div className="mb-5 lg:mb-3 grid size-12 place-items-center rounded-2xl bg-brand-muted text-primary transition-transform duration-300 group-hover:rotate-6 group-hover:scale-110">
                   <Icon className="size-6" />
                 </div>
                 <h3 className="font-display text-lg font-extrabold text-foreground">{item.title}</h3>
@@ -645,13 +772,13 @@ function JourneySection() {
   const ref = useRef<HTMLElement>(null);
   const progress = useElementScrollProgress(ref);
   return (
-    <section ref={ref} className="relative bg-surface py-20 sm:py-28">
+    <section id="journey" ref={ref} className="fit-screen relative bg-surface py-20 sm:py-28 lg:py-8">
       <div className="academy-container">
         <Reveal className="mx-auto max-w-3xl text-center">
           <SectionEyebrow>Learning Journey</SectionEyebrow>
-          <h2 className="text-balance font-display text-4xl font-extrabold text-foreground sm:text-5xl">From joining to growing with confidence</h2>
+          <h2 className="text-balance font-display text-4xl font-extrabold text-foreground sm:text-5xl lg:text-4xl">From joining to growing with confidence</h2>
         </Reveal>
-        <div className="relative mx-auto mt-14 max-w-4xl">
+        <div className="relative mx-auto mt-14 max-w-4xl lg:hidden">
           <div className="absolute left-6 top-0 h-full w-1 rounded-full bg-border sm:left-1/2 sm:-translate-x-1/2" />
           <div className="absolute left-6 top-0 w-1 rounded-full bg-primary sm:left-1/2 sm:-translate-x-1/2" style={{ height: `${progress}%` }} />
           <div className="space-y-8">
@@ -667,6 +794,20 @@ function JourneySection() {
               </Reveal>
             ))}
           </div>
+        </div>
+        <div className="relative mt-10 hidden gap-3 lg:grid" style={{ gridTemplateColumns: `repeat(${Math.max(journey.length, 1)}, minmax(0, 1fr))` }}>
+          <div className="absolute inset-x-[6%] top-5 h-0.5 rounded-full bg-border" />
+          {journey.map((entry, index) => (
+            <Reveal key={`${entry.title}-${index}`} delay={index * 60} className="relative text-center">
+              <span className="relative z-10 mx-auto grid size-10 place-items-center rounded-full border-4 border-surface bg-primary text-sm font-extrabold text-primary-foreground" style={{ animation: "pulse-line 2.4s ease-in-out infinite" }}>
+                {index + 1}
+              </span>
+              <div className="mt-4 h-[calc(100%-3.5rem)] rounded-2xl border border-border bg-paper p-4 shadow-sm">
+                <h3 className="font-display text-lg font-extrabold text-foreground">{entry.title}</h3>
+                <p className="mt-2 text-xs leading-5 text-muted-foreground">{entry.text}</p>
+              </div>
+            </Reveal>
+          ))}
         </div>
       </div>
     </section>
@@ -719,58 +860,42 @@ function TeacherAvatar({ teacher, className, rounded = "rounded-full" }: { teach
 function TeachersSection() {
   const { teachers } = useSiteContent();
   const openEnroll = useEnroll();
-  const [lead, ...team] = teachers;
   return (
-    <section id="teachers" className="relative overflow-hidden bg-surface py-20 sm:py-28">
+    <section id="teachers" className="fit-screen relative overflow-hidden bg-surface py-20 sm:py-28 lg:py-8">
       <div className="pointer-events-none absolute -left-32 top-24 size-96 rounded-full bg-primary/10 blur-3xl" />
       <div className="pointer-events-none absolute -right-32 bottom-10 size-96 rounded-full bg-secondary/10 blur-3xl" />
       <div className="academy-container relative">
         <Reveal className="mx-auto max-w-3xl text-center">
           <SectionEyebrow>Our Teachers</SectionEyebrow>
-          <h2 className="text-balance font-display text-4xl font-extrabold text-foreground sm:text-5xl">Professional guidance for every learner</h2>
-          <p className="mt-5 text-lg leading-8 text-muted-foreground">Dedicated educators who combine clear teaching, personal attention, and real-world skills.</p>
+          <h2 className="text-balance font-display text-4xl font-extrabold text-foreground sm:text-5xl lg:text-4xl">Professional guidance for every learner</h2>
+          <p className="mt-5 text-lg leading-8 text-muted-foreground lg:mt-2 lg:text-base lg:leading-7">Dedicated educators who combine clear teaching, personal attention, and real-world skills.</p>
         </Reveal>
 
-        <div className="mt-14 grid auto-rows-[minmax(15rem,auto)] grid-flow-dense gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {lead && (
-            <Reveal className="sm:col-span-2 lg:row-span-2">
-              <article className="group relative isolate flex h-full min-h-[26rem] flex-col justify-end overflow-hidden rounded-[2rem] bg-secondary p-7 text-secondary-foreground shadow-xl sm:p-9">
-                <TeacherAvatar teacher={lead} rounded="rounded-none" className="absolute inset-0 -z-20 [&_span]:text-8xl" />
-                <div className="absolute inset-0 -z-10 bg-gradient-to-t from-secondary via-secondary/60 to-transparent" />
-                <span className="mb-4 inline-flex w-fit items-center gap-2 rounded-full bg-primary px-4 py-2 text-xs font-extrabold uppercase text-primary-foreground shadow-lg">
-                  <GraduationCap className="size-4" /> Academy Leadership
-                </span>
-                <h3 className="font-display text-3xl font-extrabold sm:text-4xl">{lead.name}</h3>
-                <p className="mt-2 text-base font-extrabold text-primary">{lead.subject}</p>
-                <p className="mt-4 max-w-md text-sm leading-6 text-secondary-foreground/85">{lead.description}</p>
-                <span className="mt-5 inline-flex w-fit items-center gap-2 rounded-full border border-secondary-foreground/25 bg-secondary-foreground/10 px-4 py-2 text-sm font-bold backdrop-blur">
-                  <Award className="size-4 text-primary" /> {lead.experience}
-                </span>
-              </article>
-            </Reveal>
-          )}
+        <div className="relative mt-10 space-y-4 overflow-hidden py-2 lg:mt-6 lg:space-y-3 lg:[mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]">
+          {[0, 1].map((row) => {
+            const items = teachers.filter((_, i) => i % 2 === row);
+            return (
+              <div key={row} className={cn("grid gap-3 sm:grid-cols-2 lg:mx-auto lg:flex lg:w-full lg:justify-center", row === 1 && "lg:translate-x-16")}>
+                {items.map((teacher, index) => (
+                  <Reveal key={`${teacher.name}-${index}`} delay={index * 80}>
+                    <article className="group flex w-full items-center gap-5 rounded-full border border-border bg-paper/80 p-2 pr-6 shadow-sm backdrop-blur lg:pr-10 transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-xl lg:min-w-[19rem]">
+                      <TeacherAvatar teacher={teacher} className="size-24 shrink-0 ring-4 ring-paper lg:size-[5.5rem]" />
+                      <div className="min-w-0">
+                        <h3 className="truncate font-display text-xl font-extrabold text-foreground">{teacher.name}</h3>
+                        <p className="mt-1 text-sm font-semibold text-muted-foreground">{teacher.subject}</p>
+                        <p className="mt-0.5 flex items-center gap-1.5 text-xs font-bold text-primary"><Award className="size-3.5 shrink-0" /> {teacher.experience}</p>
+                      </div>
+                    </article>
+                  </Reveal>
+                ))}
+              </div>
+            );
+          })}
+        </div>
 
-          {team.map((teacher, index) => (
-            <Reveal key={`${teacher.name}-${teacher.subject}-${index}`} delay={index * 80} className={cn(index % 4 === 0 && "sm:col-span-2")}>
-              <article className={cn("group relative flex h-full flex-col overflow-hidden rounded-3xl border border-border p-6 shadow-sm transition-all duration-300 hover:-translate-y-1.5 hover:border-primary/40 hover:shadow-xl", index % 3 === 1 ? "bg-brand-muted" : "bg-paper")}>
-                <div className="absolute inset-x-0 top-0 h-1 origin-left scale-x-0 bg-primary transition-transform duration-500 group-hover:scale-x-100" />
-                <div className="flex items-center gap-4">
-                  <TeacherAvatar teacher={teacher} className="size-20 shrink-0 ring-4 ring-paper" />
-                  <div className="min-w-0">
-                    <h3 className="font-display text-xl font-extrabold text-foreground">{teacher.name}</h3>
-                    <p className="mt-1 flex items-center gap-1.5 text-xs font-bold text-muted-foreground">
-                      <Award className="size-3.5 shrink-0 text-primary" /> {teacher.experience}
-                    </p>
-                  </div>
-                </div>
-                <span className="mt-5 inline-flex w-fit rounded-full bg-primary/10 px-3 py-1 text-xs font-extrabold text-primary">{teacher.subject}</span>
-                <p className="mt-4 text-sm leading-6 text-muted-foreground">{teacher.description}</p>
-              </article>
-            </Reveal>
-          ))}
-
-          <Reveal delay={team.length * 80} className="sm:col-span-2 lg:col-span-4">
-            <div className="relative flex h-full flex-col items-start justify-between gap-5 overflow-hidden rounded-3xl bg-primary p-7 text-primary-foreground shadow-xl red-glow sm:flex-row sm:items-center sm:p-9">
+        <div className="mt-4 lg:mt-5">
+          <Reveal>
+            <div className="relative flex h-full flex-col items-start justify-between gap-5 overflow-hidden rounded-3xl bg-primary p-7 text-primary-foreground shadow-xl red-glow sm:flex-row sm:items-center sm:p-9 lg:p-5">
               <div className="pointer-events-none absolute -right-10 -top-16 size-56 rounded-full bg-primary-foreground/10" />
               <div className="relative">
                 <h3 className="font-display text-2xl font-extrabold sm:text-3xl">Learn with teachers who care</h3>
@@ -800,7 +925,7 @@ function TestimonialsSection() {
   if (!active) return null;
 
   return (
-    <section className="bg-background py-20 sm:py-28">
+    <section id="testimonials" className="fit-screen bg-background py-20 sm:py-28 lg:py-8">
       <div className="academy-container grid items-center gap-10 lg:grid-cols-[0.8fr_1.2fr]">
         <Reveal>
           <SectionEyebrow>Student Testimonials</SectionEyebrow>
@@ -863,8 +988,8 @@ function CtaSection() {
             <MagneticButton variant="academy" size="xl" onClick={() => openEnroll()}>
               Enroll Now
             </MagneticButton>
-            <MagneticButton asChild variant="academyOutline" size="xl" className="border-secondary-foreground/25 bg-secondary-foreground/10 text-secondary-foreground hover:bg-secondary-foreground/15 hover:text-secondary-foreground">
-              <a href="#contact">Contact Us</a>
+            <MagneticButton variant="academyOutline" size="xl" className="border-secondary-foreground/25 bg-secondary-foreground/10 text-secondary-foreground hover:bg-secondary-foreground/15 hover:text-secondary-foreground" onClick={() => scrollToSection("contact")}>
+              Contact Us
             </MagneticButton>
           </div>
         </Reveal>
@@ -955,7 +1080,7 @@ function EnquiryForm({ initialCourse = "", onDone }: { initialCourse?: string; o
           </select>
         </FormField>
         <FormField label="Message (optional)" error={errors.message} className="sm:col-span-2">
-          <Textarea value={form.message} onChange={(event) => updateField("message", event.target.value)} placeholder="Tell us what you want to learn" maxLength={600} aria-invalid={!!errors.message} className={cn("min-h-28 rounded-2xl bg-surface px-4 py-3", errors.message && invalid)} />
+          <Textarea value={form.message} onChange={(event) => updateField("message", event.target.value)} placeholder="Tell us what you want to learn" maxLength={600} aria-invalid={!!errors.message} className={cn("min-h-28 rounded-2xl bg-surface px-4 py-3 lg:min-h-20", errors.message && invalid)} />
           <span className="mt-1 block text-right text-xs text-muted-foreground">{form.message.length}/600</span>
         </FormField>
       </div>
@@ -975,13 +1100,13 @@ function EnquiryForm({ initialCourse = "", onDone }: { initialCourse?: string; o
 function ContactSection() {
   const { contact } = useSiteContent();
   return (
-    <section id="contact" className="bg-surface py-20 sm:py-28">
+    <section id="contact" className="fit-screen bg-surface py-20 sm:py-28 lg:py-8">
       <div className="academy-container grid gap-10 lg:grid-cols-[0.85fr_1.15fr]">
         <Reveal>
           <SectionEyebrow>Contact</SectionEyebrow>
-          <h2 className="text-balance font-display text-4xl font-extrabold text-foreground sm:text-5xl">Visit or message The Times Academy</h2>
-          <div className="mt-8 space-y-4">
-            <ContactInfo icon={MapPin} label="Address" value={contact.address} />
+          <h2 className="text-balance font-display text-4xl font-extrabold text-foreground sm:text-5xl lg:text-4xl">Visit or message The Times Academy</h2>
+          <div className="mt-8 space-y-4 lg:mt-5 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0">
+            <ContactInfo icon={MapPin} label="Address" value={contact.address} className="lg:col-span-2" />
             <ContactInfo icon={Phone} label="Phone" value={contact.phoneNumber} href={`tel:${contact.phoneNumber}`} />
             <ContactInfo icon={MessageCircle} label="WhatsApp" value={contact.whatsappNumber} href={whatsappUrl(contact.whatsappNumber)} />
             <ContactInfo icon={Mail} label="Email" value={contact.email} href={`mailto:${contact.email}`} />
@@ -992,7 +1117,7 @@ function ContactSection() {
             title="The Times Academy location"
             src={`https://maps.google.com/maps?q=${encodeURIComponent(contact.address)}&z=16&output=embed`}
             loading="lazy"
-            className="mt-6 h-64 w-full rounded-3xl border border-border shadow-sm"
+            className="mt-6 h-64 w-full rounded-3xl border border-border shadow-sm lg:mt-3 lg:h-36"
           />
           <a
             href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(contact.address)}`}
@@ -1004,7 +1129,7 @@ function ContactSection() {
           </a>
         </Reveal>
         <Reveal delay={120}>
-          <div className="rounded-[2rem] border border-border bg-paper p-6 shadow-2xl sm:p-8">
+          <div className="rounded-[2rem] border border-border bg-paper p-6 shadow-2xl sm:p-8 lg:p-6">
             <EnquiryForm />
           </div>
         </Reveal>
@@ -1053,9 +1178,9 @@ function Footer() {
   );
 }
 
-function ContactInfo({ icon: Icon, label, value, href }: { icon: LucideIcon; label: string; value: string; href?: string }) {
+function ContactInfo({ icon: Icon, label, value, href, className }: { icon: LucideIcon; label: string; value: string; href?: string; className?: string }) {
   return (
-    <div className="flex gap-4 rounded-3xl border border-border bg-paper p-4 shadow-sm">
+    <div className={cn("flex gap-4 rounded-3xl border border-border bg-paper p-4 shadow-sm lg:gap-3 lg:p-3", className)}>
       <div className="grid size-11 shrink-0 place-items-center rounded-2xl bg-brand-muted text-primary">
         <Icon className="size-5" />
       </div>
@@ -1083,9 +1208,9 @@ function FooterLinks({ title, links }: { title: string; links: Array<[string, st
       <h4 className="font-display text-lg font-extrabold">{title}</h4>
       <div className="mt-4 space-y-3">
         {links.map(([label, href]) => (
-          <a key={label} href={href} className="block text-sm text-secondary-foreground/65 transition-colors hover:text-primary">
+          <button type="button" key={label} onClick={() => scrollToSection(href.slice(1))} className="block text-left text-sm text-secondary-foreground/65 transition-colors hover:text-primary">
             {label}
-          </a>
+          </button>
         ))}
       </div>
     </div>
@@ -1217,16 +1342,30 @@ function useScrollProgress() {
 function useActiveSection(ids: string[]) {
   const [active, setActive] = useState(ids[0] ?? "home");
   useEffect(() => {
-    const sections = ids.map((id) => document.getElementById(id)).filter((element): element is HTMLElement => Boolean(element));
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries.filter((entry) => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-        if (visible?.target.id) setActive(visible.target.id);
-      },
-      { rootMargin: "-30% 0px -60% 0px", threshold: [0.08, 0.18, 0.35] },
-    );
-    sections.forEach((section) => observer.observe(section));
-    return () => observer.disconnect();
+    // Active = the last section whose top has passed 35% of the viewport. (An IntersectionObserver with a
+    // thin band never fired for tall sections, which left the highlight stuck on "About".)
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const line = window.innerHeight * 0.35;
+      let current = ids[0] ?? "home";
+      for (const id of ids) {
+        const top = document.getElementById(id)?.getBoundingClientRect().top;
+        if (top !== undefined && top <= line) current = id;
+      }
+      setActive(current);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
   }, [ids]);
   return active;
 }

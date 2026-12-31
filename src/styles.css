@@ -190,11 +190,6 @@
       font-size: 85%;
     }
   }
-
-  /* Fixed navbar would otherwise cover the top of the section an anchor link jumps to. */
-  section[id]:not(#home) {
-    scroll-margin-top: 4.5rem;
-  }
 }
 
 @keyframes float-soft {
@@ -278,6 +273,16 @@
 
 @utility red-glow {
   box-shadow: 0 24px 70px -44px color-mix(in oklab, var(--brand) 58%, transparent);
+}
+
+/* Desktop: each nav section fills the screen under the header (4.6rem ≈ header height) and centres its content. */
+@utility fit-screen {
+  @media (min-width: 1024px) {
+    min-height: calc(100svh - 4.6rem);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
 }
 
 @utility text-balance {

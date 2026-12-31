@@ -47,3 +47,17 @@ grant insert, update, delete on public.site_content to authenticated;
 grant insert on public.enrollments to anon, authenticated;
 grant select, update, delete on public.enrollments to authenticated;
 grant execute on function public.is_admin() to anon, authenticated;
+
+-- Spam guard: at most 20 enquiries per 10 minutes in total, even if someone calls the API directly.
+create or replace function public.limit_enquiry_rate() returns trigger
+language plpgsql security definer set search_path = public as
+$$
+begin
+  if (select count(*) from public.enrollments where created_at > now() - interval '10 minutes') >= 20 then
+    raise exception 'Too many enquiries right now, please try again later.';
+  end if;
+  return new;
+end
+$$;
+drop trigger if exists enquiry_rate on public.enrollments;
+create trigger enquiry_rate before insert on public.enrollments for each row execute function public.limit_enquiry_rate();

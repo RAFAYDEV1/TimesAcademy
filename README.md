@@ -662,3 +662,14 @@ cd <repository-name>
 npm i
 npm run dev
 ```
+
+## Deploy to Vercel
+
+1. Import the repository in Vercel. `vercel.json` already sets `npm ci` and `npm run build`; Vercel is detected automatically, so no preset is needed.
+2. Add these **Environment Variables** (they are baked in at build time, so redeploy after changing them):
+   - `VITE_SUPABASE_URL`
+   - `VITE_SUPABASE_PUBLISHABLE_KEY`
+   - `VITE_SITE_URL` (optional, e.g. `https://yourdomain.com`; makes share-preview images work)
+3. Run `supabase/schema.sql` once in the Supabase SQL editor, create the admin user, and add them to `public.admins` (last lines of that file).
+
+Local checks: `npm test` (validation tests), `VERCEL=1 npm run build` (produces `.vercel/output`).

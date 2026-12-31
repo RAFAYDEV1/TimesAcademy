@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { fetchContent, invalidateContent, type SiteContent } from "@/lib/content";
+import { fetchContent, type SiteContent } from "@/lib/content";
 import { iconNames } from "@/lib/icons";
 import { supabase } from "@/lib/supabase";
 
@@ -107,6 +107,19 @@ const sections = {
     { key: "badge", label: "Badge text" }, { key: "titleA", label: "Headline, first part" }, { key: "titleB", label: "Headline, red part" },
     { key: "tagline", label: "Tagline", type: "textarea", wide: true }, { key: "typedWords", label: "Typing animation words (one per line)", type: "lines", wide: true },
   ] },
+  about: { title: "About section", list: false, fields: [
+    { key: "title", label: "Heading", wide: true }, { key: "text", label: "Paragraph", type: "textarea", wide: true },
+    { key: "points", label: "Highlights (one per line)", type: "lines", wide: true },
+  ] },
+  english: { title: "English course intro", list: false, fields: [
+    { key: "title", label: "Heading", wide: true }, { key: "text", label: "Paragraph", type: "textarea", wide: true },
+  ] },
+  cta: { title: "Call-to-action banner", list: false, fields: [
+    { key: "title", label: "Heading", wide: true }, { key: "text", label: "Paragraph", type: "textarea", wide: true },
+  ] },
+  seo: { title: "Search & share (page title and description)", list: false, fields: [
+    { key: "title", label: "Page title", wide: true }, { key: "description", label: "Description", type: "textarea", wide: true },
+  ] },
   contact: { title: "Contact details & social links", list: false, fields: [
     { key: "address", label: "Address (also drives the map)", type: "textarea", wide: true }, { key: "phoneNumber", label: "Phone" }, { key: "whatsappNumber", label: "WhatsApp (03xx format)" },
     { key: "email", label: "Email" }, { key: "openingHours", label: "Opening hours" }, { key: "facebook", label: "Facebook URL" }, { key: "instagram", label: "Instagram URL" }, { key: "youtube", label: "YouTube URL" },
@@ -121,6 +134,15 @@ const sections = {
   courses: { title: "Professional courses", list: true, blank: { title: "New course", subtitle: "", description: "", level: "", icon: "Laptop" }, fields: [
     { key: "title", label: "Title" }, { key: "subtitle", label: "Subtitle" }, { key: "level", label: "Level tag" }, { key: "icon", label: "Icon", type: "icon" }, { key: "description", label: "Description", type: "textarea", wide: true },
   ] },
+  englishFeatures: { title: "English course topics", list: true, blank: { title: "New topic", description: "", icon: "BookOpen" }, fields: [
+    { key: "title", label: "Title" }, { key: "icon", label: "Icon", type: "icon" }, { key: "description", label: "Description", type: "textarea", wide: true },
+  ] },
+  whyChoose: { title: "Why choose us (cards)", list: true, blank: { title: "New reason", icon: "Award" }, fields: [
+    { key: "title", label: "Title" }, { key: "icon", label: "Icon", type: "icon" },
+  ] },
+  journey: { title: "Learning journey (steps)", list: true, blank: { title: "New step", text: "" }, fields: [
+    { key: "title", label: "Step name" }, { key: "text", label: "Description", type: "textarea", wide: true },
+  ] },
   teachers: { title: "Teachers", list: true, blank: { name: "Teacher Name", subject: "", experience: "", description: "" }, fields: [
     { key: "name", label: "Name" }, { key: "subject", label: "Subject / role" }, { key: "experience", label: "Experience" }, { key: "image", label: "Photo", type: "image" }, { key: "description", label: "Description", type: "textarea", wide: true },
   ] },
@@ -130,6 +152,15 @@ const sections = {
 } satisfies Record<keyof SiteContent, { title: string; list: boolean; blank?: Item; fields: Field[] }>;
 
 type Item = Record<string, unknown>;
+
+const tabs: Array<[string, string]> = [
+  ["queries", "Queries"], ["site", "Site info"], ["classes", "Classes"], ["courses", "Courses"],
+  ["english", "English"], ["why", "Why us & journey"], ["teachers", "Teachers"], ["testimonials", "Testimonials"],
+];
+const tabPanels: Array<[string, Array<keyof SiteContent>]> = [
+  ["site", ["hero", "about", "cta", "contact", "stats", "seo"]], ["classes", ["classes"]], ["courses", ["courses"]],
+  ["english", ["english", "englishFeatures"]], ["why", ["whyChoose", "journey"]], ["teachers", ["teachers"]], ["testimonials", ["testimonials"]],
+];
 
 function Dashboard() {
   return (
@@ -146,19 +177,14 @@ function Dashboard() {
       <div className="academy-container py-8">
         <Tabs defaultValue="queries">
           <TabsList className="h-auto flex-wrap">
-            <TabsTrigger value="queries">Queries</TabsTrigger>
-            <TabsTrigger value="site">Site info</TabsTrigger>
-            <TabsTrigger value="classes">Classes</TabsTrigger>
-            <TabsTrigger value="courses">Courses</TabsTrigger>
-            <TabsTrigger value="teachers">Teachers</TabsTrigger>
-            <TabsTrigger value="testimonials">Testimonials</TabsTrigger>
+            {tabs.map(([value, label]) => <TabsTrigger key={value} value={value}>{label}</TabsTrigger>)}
           </TabsList>
+          {/* forceMount keeps each editor alive while hidden, so unsaved edits are not lost when switching tabs. */}
           <TabsContent value="queries"><Queries /></TabsContent>
-          <TabsContent value="site" className="space-y-6">
-            <Editor name="hero" /><Editor name="contact" /><Editor name="stats" />
-          </TabsContent>
-          {(["classes", "courses", "teachers", "testimonials"] as const).map((name) => (
-            <TabsContent key={name} value={name}><Editor name={name} /></TabsContent>
+          {tabPanels.map(([value, names]) => (
+            <TabsContent key={value} value={value} forceMount className="space-y-6 data-[state=inactive]:hidden">
+              {names.map((name) => <Editor key={name} name={name} />)}
+            </TabsContent>
           ))}
         </Tabs>
       </div>
@@ -244,14 +270,19 @@ function Editor({ name }: { name: keyof SiteContent }) {
   const blank = "blank" in rest ? (rest.blank as Item) : undefined;
   const [data, setData] = useState<Item[] | null>(null);
   const [message, setMessage] = useState("");
+  const [loadError, setLoadError] = useState("");
 
   useEffect(() => {
-    void fetchContent().then((content) => {
-      const value = content[name] as unknown as Item | Item[];
-      setData(structuredClone(Array.isArray(value) ? value : [value]));
-    });
+    // strict: a failed read must not show defaults, or the next Save would overwrite real content with them.
+    fetchContent(true)
+      .then((content) => {
+        const value = content[name] as unknown as Item | Item[];
+        setData(structuredClone(Array.isArray(value) ? value : [value]));
+      })
+      .catch((error: Error) => setLoadError(error.message));
   }, [name]);
 
+  if (loadError) return <p className="rounded-2xl bg-destructive/10 p-4 text-sm font-bold text-destructive">Could not load “{title}”: {loadError}. Reload the page before editing.</p>;
   if (data === null) return <p className="text-muted-foreground">Loading…</p>;
 
   const edit = (index: number, key: string, value: unknown) => setData(data.map((item, i) => (i === index ? { ...item, [key]: value } : item)));
@@ -269,8 +300,7 @@ function Editor({ name }: { name: keyof SiteContent }) {
       return copy;
     });
     const { error } = await supabase!.from("site_content").upsert({ key: name, value: list ? clean : clean[0], updated_at: new Date().toISOString() });
-    if (!error) invalidateContent();
-    setMessage(error ? `Error: ${error.message}` : "Saved. Open the live site to see it.");
+    setMessage(error ? `Error: ${error.message}` : "Saved. The live site shows it on its next load.");
   };
 
   return (

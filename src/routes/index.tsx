@@ -1,49 +1,31 @@
 import { createFileRoute } from "@tanstack/react-router";
 import {
   ArrowRight,
-  AudioLines,
   Award,
-  BookMarked,
   BookOpen,
-  Bot,
-  BriefcaseBusiness,
-  Brush,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Code2,
-  Database,
   Facebook,
-  FileSpreadsheet,
   GraduationCap,
-  Headphones,
   Instagram,
   Laptop,
-  Languages,
   Mail,
   MapPin,
   Menu,
   MessageCircle,
-  MessagesSquare,
-  Mic2,
-  MonitorCog,
-  MousePointer2,
-  Palette,
-  PenLine,
   Phone,
   Quote,
   Send,
   Sparkles,
-  SpellCheck2,
   Star,
-  Target,
   Users,
   X,
   Youtube,
   type LucideIcon,
 } from "lucide-react";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent, type ReactNode, type RefObject } from "react";
-import { z } from "zod";
 
 import academyImage from "@/assets/academy-learning-studio.jpg";
 import logoAsset from "@/assets/times-academy-logo.jpg"
@@ -51,30 +33,34 @@ import { Button, type ButtonProps } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { type ClassItem, type Course, type Stat, type Teacher, useSiteContent } from "@/lib/content";
+import { type ClassItem, ContentContext, type Course, fetchContent, type Stat, type Teacher, useSiteContent } from "@/lib/content";
+import { type ContactForm, contactSchema } from "@/lib/enquiry";
 import { iconMap } from "@/lib/icons";
 import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
+// Optional absolute site URL (e.g. https://yourdomain.com): share previews need an absolute image link.
+const siteUrl = (import.meta.env["VITE_SITE_URL"] as string | undefined)?.replace(/\/$/, "") ?? "";
+
 export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      { title: "The Times Academy | Learn Today. Lead Tomorrow." },
-      {
-        name: "description",
-        content:
-          "The Times Academy offers Classes 1 to 12, English language training, and future-ready computer and professional skills.",
-      },
-      { property: "og:title", content: "The Times Academy | Learn Today. Lead Tomorrow." },
-      {
-        property: "og:description",
-        content:
-          "Quality academic education and modern skills training under one roof for confident, future-ready learners.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  loader: () => fetchContent(),
+  head: ({ loaderData }) => {
+    const seo = loaderData?.seo;
+    const title = seo?.title ?? "The Times Academy | Learn Today. Lead Tomorrow.";
+    const description = seo?.description ?? "";
+    return {
+      meta: [
+        { title },
+        { name: "description", content: description },
+        { property: "og:title", content: title },
+        { property: "og:description", content: description },
+        { property: "og:type", content: "website" },
+        { property: "og:image", content: `${siteUrl}/og-image.jpg` },
+        { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:image", content: `${siteUrl}/og-image.jpg` },
+      ],
+    };
+  },
   component: Index,
 });
 
@@ -88,53 +74,6 @@ const navItems = [
   { label: "Contact", href: "#contact" },
 ];
 const navIds = navItems.map((item) => item.href.slice(1));
-
-const englishFeatures: Array<{ title: string; description: string; icon: LucideIcon }> = [
-  { title: "English Speaking", description: "Build fluency and confidence through guided speaking activities.", icon: Mic2 },
-  { title: "English Learning", description: "Develop practical language skills through clear, structured lessons.", icon: Languages },
-  { title: "Reading", description: "Improve comprehension, expression, and understanding of written English.", icon: BookOpen },
-  { title: "Writing", description: "Write clearer sentences, paragraphs, and everyday messages.", icon: PenLine },
-  { title: "Listening", description: "Strengthen understanding through focused listening and response practice.", icon: Headphones },
-  { title: "Speaking & Communication Skills", description: "Communicate ideas naturally, clearly, and confidently.", icon: MessagesSquare },
-  { title: "Grammar", description: "Use accurate grammar patterns in both spoken and written English.", icon: SpellCheck2 },
-  { title: "Vocabulary", description: "Learn useful words and phrases for study, work, and daily life.", icon: BookMarked },
-  { title: "Pronunciation", description: "Practice clear sounds, word stress, rhythm, and natural speech.", icon: AudioLines },
-  { title: "Conversation Practice", description: "Apply new skills in realistic, supportive conversations.", icon: MessageCircle },
-];
-
-const whyChoose = [
-  { title: "Experienced Teachers", icon: Award },
-  { title: "Classes 1–12", icon: GraduationCap },
-  { title: "Practical Computer Skills", icon: Laptop },
-  { title: "English Language Training", icon: BookOpen },
-  { title: "Modern Learning Environment", icon: Sparkles },
-  { title: "Career & Freelancing Skills", icon: BriefcaseBusiness },
-  { title: "Individual Attention", icon: Target },
-  { title: "Future-Ready Education", icon: Bot },
-];
-
-const journey = ["Join", "Learn", "Practice", "Build Skills", "Gain Confidence", "Grow"];
-
-// Accepts 03XXXXXXXXX, +923XXXXXXXXX, 923XXXXXXXXX (spaces/dashes ok) and stores 03XXXXXXXXX.
-const phoneSchema = z
-  .string()
-  .trim()
-  .transform((value) => value.replace(/[\s\-()]/g, ""))
-  .refine((value) => /^(?:\+92|92|0)3\d{9}$/.test(value), "Enter a valid mobile number, e.g. 0305 2730962")
-  .transform((value) => value.replace(/^(?:\+92|92)/, "0"));
-
-const contactSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(2, "Please enter your full name")
-    .max(80, "Name is too long")
-    .regex(/^\p{L}[\p{L}\s.'-]*$/u, "Name can only contain letters and spaces"),
-  phone: phoneSchema,
-  email: z.string().trim().toLowerCase().email("Please enter a valid email address").max(120, "Email is too long"),
-  course: z.string().trim().min(1, "Please select a class or course"),
-  message: z.string().trim().max(600, "Message is too long"),
-});
 
 // Pakistani local number 03xx... -> international 923xx...
 const whatsappUrl = (number: string, text = "") =>
@@ -161,18 +100,18 @@ function EnrollProvider({ children }: { children: ReactNode }) {
   );
 }
 
-type ContactForm = z.input<typeof contactSchema>;
 type FormErrors = Partial<Record<keyof ContactForm, string>>;
 
 function Index() {
   const activeSection = useActiveSection(navIds);
-  const scrollProgress = useScrollProgress();
+  const content = Route.useLoaderData();
 
   return (
+    <ContentContext.Provider value={content}>
     <EnrollProvider>
       <SplashScreen />
     <main className="min-h-screen overflow-x-clip bg-background text-foreground selection:bg-primary selection:text-primary-foreground">
-      <ScrollProgress progress={scrollProgress} />
+      <ScrollProgress />
       <CustomCursor />
       <Navbar activeSection={activeSection} />
       <HeroSection />
@@ -192,6 +131,7 @@ function Index() {
       <Footer />
     </main>
     </EnrollProvider>
+    </ContentContext.Provider>
   );
 }
 
@@ -242,7 +182,9 @@ function SplashScreen() {
   );
 }
 
-function ScrollProgress({ progress }: { progress: number }) {
+function ScrollProgress() {
+  // Owned here (not by Index) so scrolling only re-renders this 1px bar, not the whole page.
+  const progress = useScrollProgress();
   return (
     <div className="fixed left-0 top-0 z-[70] h-1 w-full bg-transparent">
       <div className="h-full bg-primary shadow-lg shadow-primary/40" style={{ width: `${progress}%` }} />
@@ -500,7 +442,7 @@ function StatCard({ stat, delay }: { stat: Stat; delay: number }) {
     <div ref={ref} className="rounded-3xl border border-secondary-foreground/10 bg-secondary-foreground/5 p-6 transition-transform duration-300 hover:-translate-y-1">
       <Icon className="mb-5 size-7 text-primary" />
       <div className="font-display text-4xl font-extrabold text-secondary-foreground">
-        {stat.textValue ?? value.toLocaleString()}
+        {stat.textValue || value.toLocaleString()}
         {!stat.textValue && stat.suffix}
       </div>
       <p className="mt-2 text-sm font-bold text-secondary-foreground/70">{stat.label}</p>
@@ -509,6 +451,7 @@ function StatCard({ stat, delay }: { stat: Stat; delay: number }) {
 }
 
 function AboutSection() {
+  const { about } = useSiteContent();
   return (
     <section id="about" className="bg-background py-20 sm:py-28">
       <div className="academy-container grid items-center gap-12 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
@@ -524,13 +467,13 @@ function AboutSection() {
         <Reveal delay={120}>
           <SectionEyebrow>About The Times Academy</SectionEyebrow>
           <h2 className="text-balance font-display text-4xl font-extrabold leading-tight text-foreground sm:text-5xl">
-            Building Strong Foundations for a Brighter Future
+            {about.title}
           </h2>
           <p className="mt-6 text-lg leading-8 text-muted-foreground">
-            The Times Academy provides academic education for Classes 1–12 while also preparing students with English, computer, and modern digital skills. Learners build confidence through clear teaching, practical practice, and future-focused guidance.
+            {about.text}
           </p>
           <div className="mt-8 grid gap-4 sm:grid-cols-2">
-            {["Academic discipline", "English confidence", "Modern technology", "Career direction"].map((item) => (
+            {about.points.map((item) => (
               <div key={item} className="flex items-center gap-3 rounded-2xl border border-border bg-paper p-4 shadow-sm">
                 <CheckCircle2 className="size-5 shrink-0 text-primary" />
                 <span className="font-bold text-foreground">{item}</span>
@@ -581,6 +524,7 @@ function ClassesSection() {
 }
 
 function EnglishSection() {
+  const { english, englishFeatures } = useSiteContent();
   const openEnroll = useEnroll();
   return (
     <section id="english" className="relative overflow-hidden bg-background py-20 sm:py-28">
@@ -588,15 +532,15 @@ function EnglishSection() {
       <div className="academy-container relative grid items-center gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
         <Reveal>
           <SectionEyebrow>English Language Course</SectionEyebrow>
-          <h2 className="text-balance font-display text-4xl font-extrabold text-foreground sm:text-5xl">Speak English With Confidence</h2>
-          <p className="mt-5 text-lg leading-8 text-muted-foreground">A complete, practice-led language program covering speaking, learning, reading, writing, listening, grammar, vocabulary, pronunciation, and real conversation.</p>
-          <MagneticButton variant="academy" size="xl" className="mt-8" onClick={() => openEnroll("English Speaking")}>
+          <h2 className="text-balance font-display text-4xl font-extrabold text-foreground sm:text-5xl">{english.title}</h2>
+          <p className="mt-5 text-lg leading-8 text-muted-foreground">{english.text}</p>
+          <MagneticButton variant="academy" size="xl" className="mt-8" onClick={() => openEnroll("English Language")}>
             Enroll in English <ArrowRight />
           </MagneticButton>
         </Reveal>
         <Reveal delay={120} className="grid gap-4 sm:grid-cols-2">
           {englishFeatures.map((feature) => {
-            const Icon = feature.icon;
+            const Icon = iconMap[feature.icon] ?? BookOpen;
             return (
               <div key={feature.title} className="group rounded-3xl border border-border bg-paper p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-xl">
                 <div className="mb-5 flex size-12 items-center justify-center rounded-2xl bg-brand-muted text-primary transition-transform duration-300 group-hover:rotate-3 group-hover:scale-110">
@@ -670,6 +614,7 @@ function CourseCard({ course }: { course: Course }) {
 }
 
 function WhyChooseSection() {
+  const { whyChoose } = useSiteContent();
   return (
     <section id="why-us" className="bg-background py-20 sm:py-28">
       <div className="academy-container">
@@ -679,7 +624,7 @@ function WhyChooseSection() {
         </Reveal>
         <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {whyChoose.map((item, index) => {
-            const Icon = item.icon;
+            const Icon = iconMap[item.icon] ?? Award;
             return (
               <Reveal key={item.title} delay={index * 45} className="group rounded-3xl border border-border bg-paper p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-primary/35 hover:shadow-xl">
                 <div className="mb-5 grid size-12 place-items-center rounded-2xl bg-brand-muted text-primary transition-transform duration-300 group-hover:rotate-6 group-hover:scale-110">
@@ -696,6 +641,7 @@ function WhyChooseSection() {
 }
 
 function JourneySection() {
+  const { journey } = useSiteContent();
   const ref = useRef<HTMLElement>(null);
   const progress = useElementScrollProgress(ref);
   return (
@@ -709,14 +655,14 @@ function JourneySection() {
           <div className="absolute left-6 top-0 h-full w-1 rounded-full bg-border sm:left-1/2 sm:-translate-x-1/2" />
           <div className="absolute left-6 top-0 w-1 rounded-full bg-primary sm:left-1/2 sm:-translate-x-1/2" style={{ height: `${progress}%` }} />
           <div className="space-y-8">
-            {journey.map((step, index) => (
-              <Reveal key={step} className={cn("relative grid gap-5 pl-16 sm:grid-cols-2 sm:pl-0", index % 2 === 1 && "sm:[&>div:first-child]:col-start-2")}>
+            {journey.map((entry, index) => (
+              <Reveal key={`${entry.title}-${index}`} className={cn("relative grid gap-5 pl-16 sm:grid-cols-2 sm:pl-0", index % 2 === 1 && "sm:[&>div:first-child]:col-start-2")}>
                 <div className="rounded-3xl border border-border bg-paper p-6 shadow-sm">
                   <span className="absolute left-[0.85rem] top-6 grid size-10 place-items-center rounded-full border-4 border-surface bg-primary text-sm font-extrabold text-primary-foreground sm:left-1/2 sm:-translate-x-1/2" style={{ animation: "pulse-line 2.4s ease-in-out infinite" }}>
                     {index + 1}
                   </span>
-                  <h3 className="font-display text-2xl font-extrabold text-foreground">{step}</h3>
-                  <p className="mt-3 text-sm leading-6 text-muted-foreground">Students move forward through guided lessons, practice, feedback, and confidence-building skills.</p>
+                  <h3 className="font-display text-2xl font-extrabold text-foreground">{entry.title}</h3>
+                  <p className="mt-3 text-sm leading-6 text-muted-foreground">{entry.text}</p>
                 </div>
               </Reveal>
             ))}
@@ -904,14 +850,15 @@ function MarqueeSection() {
 }
 
 function CtaSection() {
+  const { cta } = useSiteContent();
   const openEnroll = useEnroll();
   return (
     <section className="relative overflow-hidden bg-secondary py-20 text-secondary-foreground sm:py-28">
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,color-mix(in_oklab,var(--brand)_30%,transparent),transparent_30%),radial-gradient(circle_at_85%_75%,color-mix(in_oklab,var(--brand)_20%,transparent),transparent_30%)]" />
       <div className="academy-container relative text-center">
         <Reveal>
-          <h2 className="text-balance font-display text-4xl font-extrabold sm:text-5xl">Ready to Start Your Learning Journey?</h2>
-          <p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-secondary-foreground/75">Join The Times Academy and build the knowledge and skills you need for the future.</p>
+          <h2 className="text-balance font-display text-4xl font-extrabold sm:text-5xl">{cta.title}</h2>
+          <p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-secondary-foreground/75">{cta.text}</p>
           <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
             <MagneticButton variant="academy" size="xl" onClick={() => openEnroll()}>
               Enroll Now
@@ -1073,7 +1020,7 @@ function Footer() {
     { Icon: Instagram, href: contact.instagram, label: "Instagram" },
     { Icon: Youtube, href: contact.youtube, label: "YouTube" },
     { Icon: MessageCircle, href: whatsappUrl(contact.whatsappNumber), label: "WhatsApp" },
-  ].filter((item) => item.href);
+  ].filter((item) => /^https?:\/\//.test(item.href));
   return (
     <footer className="bg-secondary py-12 text-secondary-foreground">
       <div className="academy-container grid gap-10 md:grid-cols-[1.2fr_0.8fr_0.8fr_0.8fr]">
@@ -1343,6 +1290,7 @@ function useTypingLoop(words: string[]) {
   const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
+    if (!words.length) return;
     const current = words[wordIndex] ?? "";
     const delay = deleting ? 38 : 72;
     const timeout = window.setTimeout(() => {

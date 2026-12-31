@@ -1,6 +1,5 @@
-import { useEffect, useState } from "react";
+import { createContext, useContext } from "react";
 
-import ownerAsset from "@/assets/times-academy-owner.jpg";
 import { supabase } from "@/lib/supabase";
 
 export type ContactDetails = {
@@ -20,14 +19,27 @@ export type Course = { title: string; subtitle: string; description: string; lev
 export type Teacher = { name: string; subject: string; experience: string; description: string; image?: string };
 export type Testimonial = { name: string; course: string; text: string };
 
+export type About = { title: string; text: string; points: string[] };
+export type Intro = { title: string; text: string };
+export type Feature = { title: string; description: string; icon: string };
+export type Step = { title: string; text: string };
+export type Seo = { title: string; description: string };
+
 export type SiteContent = {
   hero: Hero;
+  about: About;
   contact: ContactDetails;
   stats: Stat[];
   classes: ClassItem[];
   courses: Course[];
   teachers: Teacher[];
   testimonials: Testimonial[];
+  english: Intro;
+  englishFeatures: Feature[];
+  whyChoose: Array<{ title: string; icon: string }>;
+  journey: Step[];
+  cta: Intro;
+  seo: Seo;
 };
 
 export const defaultContent: SiteContent = {
@@ -37,6 +49,11 @@ export const defaultContent: SiteContent = {
     titleB: "Lead Tomorrow.",
     tagline: "Quality academic education and future-ready skills under one roof.",
     typedWords: ["Classes 1–12", "English Confidence", "Digital Skills", "Freelancing Skills"],
+  },
+  about: {
+    title: "Building Strong Foundations for a Brighter Future",
+    text: "The Times Academy provides academic education for Classes 1–12 while also preparing students with English, computer, and modern digital skills. Learners build confidence through clear teaching, practical practice, and future-focused guidance.",
+    points: ["Academic discipline", "English confidence", "Modern technology", "Career direction"],
   },
   contact: {
     address: "Gulistan Society Rd, Gulistan Society Bin Qasim Town, Karachi, Pakistan",
@@ -83,7 +100,7 @@ export const defaultContent: SiteContent = {
     { title: "C.I.T (Certificate in Information Technology)", subtitle: "Essential Information Technology Certificate", description: "Build a practical foundation in computers, common software, internet use, and digital productivity.", level: "Certificate Program", icon: "Laptop" },
   ],
   teachers: [
-    { name: "Sir Sheharyar Arif", subject: "Leadership & Student Guidance", experience: "Experienced educator", description: "Focused on academic growth, skill development, and confident learning outcomes.", image: ownerAsset },
+    { name: "Sir Sheharyar Arif", subject: "Leadership & Student Guidance", experience: "Experienced educator", description: "Focused on academic growth, skill development, and confident learning outcomes.", image: "/times-academy-owner.jpg" },
     { name: "Teacher Name", subject: "Academic Subjects", experience: "Experience details", description: "Guides students through core subjects with clear explanations and regular practice." },
     { name: "Teacher Name", subject: "English Language", experience: "Experience details", description: "Helps learners improve speaking, grammar, pronunciation, and communication confidence." },
     { name: "Teacher Name", subject: "Computer Skills", experience: "Experience details", description: "Teaches practical digital tools, creative software, web basics, and modern workflows." },
@@ -93,36 +110,70 @@ export const defaultContent: SiteContent = {
     { name: "Student Name", course: "English Language", text: "I improved my speaking confidence, grammar, and vocabulary in a very supportive environment." },
     { name: "Student Name", course: "Web Designing", text: "The practical projects made digital skills easy to understand and exciting to learn." },
   ],
+  english: {
+    title: "Speak English With Confidence",
+    text: "A complete, practice-led language program covering speaking, learning, reading, writing, listening, grammar, vocabulary, pronunciation, and real conversation.",
+  },
+  englishFeatures: [
+    { title: "English Speaking", description: "Build fluency and confidence through guided speaking activities.", icon: "Mic2" },
+    { title: "English Learning", description: "Develop practical language skills through clear, structured lessons.", icon: "Languages" },
+    { title: "Reading", description: "Improve comprehension, expression, and understanding of written English.", icon: "BookOpen" },
+    { title: "Writing", description: "Write clearer sentences, paragraphs, and everyday messages.", icon: "PenLine" },
+    { title: "Listening", description: "Strengthen understanding through focused listening and response practice.", icon: "Headphones" },
+    { title: "Speaking & Communication Skills", description: "Communicate ideas naturally, clearly, and confidently.", icon: "MessagesSquare" },
+    { title: "Grammar", description: "Use accurate grammar patterns in both spoken and written English.", icon: "SpellCheck2" },
+    { title: "Vocabulary", description: "Learn useful words and phrases for study, work, and daily life.", icon: "BookMarked" },
+    { title: "Pronunciation", description: "Practice clear sounds, word stress, rhythm, and natural speech.", icon: "AudioLines" },
+    { title: "Conversation Practice", description: "Apply new skills in realistic, supportive conversations.", icon: "MessageCircle" },
+  ],
+  whyChoose: [
+    { title: "Experienced Teachers", icon: "Award" },
+    { title: "Classes 1–12", icon: "GraduationCap" },
+    { title: "Practical Computer Skills", icon: "Laptop" },
+    { title: "English Language Training", icon: "BookOpen" },
+    { title: "Modern Learning Environment", icon: "Sparkles" },
+    { title: "Career & Freelancing Skills", icon: "BriefcaseBusiness" },
+    { title: "Individual Attention", icon: "Target" },
+    { title: "Future-Ready Education", icon: "Bot" },
+  ],
+  journey: ["Join", "Learn", "Practice", "Build Skills", "Gain Confidence", "Grow"].map((title) => ({
+    title,
+    text: "Students move forward through guided lessons, practice, feedback, and confidence-building skills.",
+  })),
+  cta: {
+    title: "Ready to Start Your Learning Journey?",
+    text: "Join The Times Academy and build the knowledge and skills you need for the future.",
+  },
+  seo: {
+    title: "The Times Academy | Learn Today. Lead Tomorrow.",
+    description: "The Times Academy offers Classes 1 to 12, English language training, and future-ready computer and professional skills.",
+  },
 };
 
 export const contentKeys = Object.keys(defaultContent) as Array<keyof SiteContent>;
 
-/** Fetches every saved section; sections missing from the DB keep their defaults. */
-export async function fetchContent(): Promise<SiteContent> {
+/**
+ * Loads every saved section; sections with no saved row keep their defaults.
+ * strict (admin editor): throw on a failed read, so defaults are never mistaken for saved content and saved over it.
+ */
+export async function fetchContent(strict = false): Promise<SiteContent> {
   const merged = { ...defaultContent } as Record<string, unknown>;
-  if (!supabase) return merged as SiteContent;
-  const { data } = await supabase.from("site_content").select("key,value");
-  for (const row of data ?? []) if (row.key in defaultContent) merged[row.key] = row.value;
+  try {
+    if (!supabase) throw new Error("Supabase is not configured");
+    const { data, error } = await supabase.from("site_content").select("key,value");
+    if (error) throw new Error(error.message);
+    for (const row of data ?? []) {
+      const fallback = defaultContent[row.key as keyof SiteContent];
+      // Ignore rows whose shape (list vs object) no longer matches, so bad data cannot crash the page.
+      if (fallback !== undefined && Array.isArray(row.value) === Array.isArray(fallback)) merged[row.key] = row.value;
+    }
+  } catch (error) {
+    if (strict) throw error;
+    console.error("Could not load CMS content, using defaults:", error);
+  }
   return merged as SiteContent;
 }
 
-let cached: Promise<SiteContent> | undefined;
-
-/** Call after the CMS saves so the public site refetches instead of reusing stale content. */
-export const invalidateContent = () => {
-  cached = undefined;
-};
-
-/** Defaults on first paint (SSR-safe), then the CMS content once loaded. */
-export function useSiteContent(): SiteContent {
-  const [content, setContent] = useState(defaultContent);
-  useEffect(() => {
-    cached ??= fetchContent();
-    let live = true;
-    cached.then((value) => live && setContent(value)).catch(() => {});
-    return () => {
-      live = false;
-    };
-  }, []);
-  return content;
-}
+/** The home route loads content on the server and provides it here. */
+export const ContentContext = createContext<SiteContent>(defaultContent);
+export const useSiteContent = () => useContext(ContentContext);

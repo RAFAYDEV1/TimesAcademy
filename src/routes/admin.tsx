@@ -73,32 +73,18 @@ function Card({ children }: { children: React.ReactNode }) {
 }
 
 function Login() {
-  const [mode, setMode] = useState<"password" | "code">("password");
-  const [step, setStep] = useState<"email" | "token">("email");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [token, setToken] = useState("");
   const [error, setError] = useState("");
-  const [info, setInfo] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const run = async (task: () => Promise<{ message: string } | null>, done?: () => void) => {
+  const onSubmit = async (event: FormEvent) => {
+    event.preventDefault();
     setBusy(true);
     setError("");
-    const failure = await task();
-    setBusy(false);
+    const { error: failure } = await supabase!.auth.signInWithPassword({ email, password });
     if (failure) setError(failure.message);
-    else done?.();
-  };
-  const sendCode = () => run(
-    async () => (await supabase!.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: false, emailRedirectTo: `${window.location.origin}/admin` } })).error,
-    () => { setStep("token"); setInfo(`We emailed ${email.trim()}. Enter the 6-digit code, or just click the sign-in link in that email.`); },
-  );
-  const onSubmit = (event: FormEvent) => {
-    event.preventDefault();
-    if (mode === "password") return void run(async () => (await supabase!.auth.signInWithPassword({ email, password })).error);
-    if (step === "email") return void sendCode();
-    void run(async () => (await supabase!.auth.verifyOtp({ email: email.trim(), token: token.trim(), type: "email" })).error);
+    setBusy(false);
   };
 
   return (
@@ -107,25 +93,11 @@ function Login() {
       <h1 className="font-display text-2xl font-extrabold">Welcome back</h1>
       <p className="mt-1 text-sm text-muted-foreground">Sign in to manage The Times Academy website.</p>
       <form onSubmit={onSubmit} className="mt-6 space-y-4">
-        <Input type="email" required autoComplete="username" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} disabled={mode === "code" && step === "token"} className="h-12 rounded-2xl" />
-        {mode === "password" && <Input type="password" required autoComplete="current-password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} className="h-12 rounded-2xl" />}
-        {mode === "code" && step === "token" && (
-          <>
-            <Input inputMode="numeric" autoComplete="one-time-code" required pattern="\d{6,8}" maxLength={8} placeholder="Enter the code from your email" value={token} onChange={(e) => setToken(e.target.value.replace(/\D/g, ""))} className={cn("h-12 rounded-2xl text-center font-extrabold", token ? "text-lg tracking-[0.4em]" : "text-sm")} />
-            {info && <p className="text-sm text-muted-foreground">{info}</p>}
-          </>
-        )}
+        <Input type="email" required autoComplete="username" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className="h-12 rounded-2xl" />
+        <Input type="password" required autoComplete="current-password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} className="h-12 rounded-2xl" />
         {error && <p className="text-sm font-bold text-destructive">{error}</p>}
-        <Button type="submit" variant="academy" size="lg" className="w-full" disabled={busy}>
-          {busy ? "Please wait…" : mode === "password" ? "Sign in" : step === "email" ? "Email me a code" : "Verify & sign in"}
-        </Button>
+        <Button type="submit" variant="academy" size="lg" className="w-full" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</Button>
       </form>
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm font-bold text-primary">
-        <button type="button" onClick={() => { setMode(mode === "password" ? "code" : "password"); setStep("email"); setToken(""); setError(""); setInfo(""); }}>
-          {mode === "password" ? "Sign in with an email code" : "Use password instead"}
-        </button>
-        {mode === "code" && step === "token" && <button type="button" disabled={busy} onClick={() => void sendCode()}>Resend code</button>}
-      </div>
     </Card>
   );
 }
@@ -309,6 +281,7 @@ type Admin = { user_id: string; email: string };
 function Team() {
   const [admins, setAdmins] = useState<Admin[] | null>(null);
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -324,14 +297,16 @@ function Team() {
     setBusy(true);
     setMessage(null);
     const address = email.trim().toLowerCase();
-    // Sends a one-time code to the new admin (creating their account if needed) on a separate client, so this admin stays signed in.
-    const { error: otpError } = await signupClient!.auth.signInWithOtp({ email: address, options: { shouldCreateUser: true, emailRedirectTo: `${window.location.origin}/admin` } });
-    if (otpError) { setBusy(false); return setMessage({ ok: false, text: otpError.message }); }
+    // With a password: create the account first (on a separate client so this admin stays signed in). Without: grant an existing account.
+    if (password) {
+      const { error } = await signupClient!.auth.signUp({ email: address, password });
+      if (error) { setBusy(false); return setMessage({ ok: false, text: error.message }); }
+    }
     const { error } = await supabase!.rpc("add_admin", { p_email: address });
     setBusy(false);
     if (error) return setMessage({ ok: false, text: error.message });
-    setEmail("");
-    setMessage({ ok: true, text: `Admin added. A verification email was sent to ${address}. They click the link in it (or enter the code on the login page if your template shows one).` });
+    setEmail(""); setPassword("");
+    setMessage({ ok: true, text: password ? "Admin added. If email confirmation is on, they must confirm their email before signing in." : "Admin access granted." });
     void load();
   };
   const remove = async (admin: Admin) => {
@@ -360,9 +335,10 @@ function Team() {
       <form onSubmit={add} className="space-y-3 self-start rounded-3xl border border-border bg-paper p-4 shadow-sm sm:p-6">
         <h2 className="font-display text-xl font-extrabold">Add an admin</h2>
         <Input type="email" required placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className="rounded-xl bg-surface" />
-        <p className="text-xs text-muted-foreground">We email them a verification link (and a code, if your email template includes one) that signs them in.</p>
+        <Input type="password" minLength={8} autoComplete="new-password" placeholder="Password for a new account (min 8)" value={password} onChange={(e) => setPassword(e.target.value)} className="rounded-xl bg-surface" />
+        <p className="text-xs text-muted-foreground">Leave the password empty to give admin access to someone who already has an account.</p>
         {message && <p className={cn("rounded-xl px-4 py-2 text-sm font-bold", message.ok ? "bg-emerald-50 text-emerald-700" : "bg-destructive/10 text-destructive")}>{message.text}</p>}
-        <Button type="submit" variant="academy" className="w-full" disabled={busy}><UserPlus /> {busy ? "Sending code…" : "Add admin & send code"}</Button>
+        <Button type="submit" variant="academy" className="w-full" disabled={busy}><UserPlus /> {busy ? "Adding…" : "Add admin"}</Button>
       </form>
     </div>
   );

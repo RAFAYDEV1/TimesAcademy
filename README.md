@@ -674,8 +674,6 @@ npm run dev
 
 Local checks: `npm test` (validation tests), `VERCEL=1 npm run build` (produces `.vercel/output`).
 
-## Email verification for new admins
+## Adding admins
 
-New admins are added from **CMS → Admin users**; they get a verification email. By default it contains a sign-in **link** that opens the CMS signed in.
-Add `https://YOUR-DOMAIN/admin` (and `http://localhost:8080/admin` for dev) under Supabase **Authentication → URL Configuration → Redirect URLs**, or the link will land on the Site URL instead.
-To show a 6-digit code as well, edit **Authentication → Emails → Templates** (Magic Link, Confirm signup) and add `{{ .Token }}`. Supabase only allows editing templates after you set up **custom SMTP** (Authentication → SMTP, e.g. Gmail app password, Resend, Brevo). The built-in mailer is also limited to a few emails per hour.
+CMS → **Admin users**: enter an email and a password to create the account (Supabase sends its normal confirmation email if "Confirm email" is on), or leave the password empty to grant access to an existing account.

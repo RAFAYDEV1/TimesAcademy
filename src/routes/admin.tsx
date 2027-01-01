@@ -1,8 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowDown, ArrowUp, ExternalLink, Globe, GraduationCap, Inbox, Languages, Laptop, LogOut, Menu, MessageSquareQuote, Plus, RefreshCw, Save, Sparkles, Trash2, UserPlus, Users, X, type LucideIcon } from "lucide-react";
+import { ArrowDown, ArrowUp, ExternalLink, Globe, GraduationCap, Inbox, Languages, KeyRound, Laptop, LogOut, Menu, MessageSquareQuote, Plus, RefreshCw, Save, Sparkles, Trash2, UserPlus, Users, X, type LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
@@ -72,18 +73,32 @@ function Card({ children }: { children: React.ReactNode }) {
 }
 
 function Login() {
+  const [mode, setMode] = useState<"password" | "code">("password");
+  const [step, setStep] = useState<"email" | "token">("email");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [token, setToken] = useState("");
   const [error, setError] = useState("");
+  const [info, setInfo] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const onSubmit = async (event: FormEvent) => {
-    event.preventDefault();
+  const run = async (task: () => Promise<{ message: string } | null>, done?: () => void) => {
     setBusy(true);
     setError("");
-    const { error: failure } = await supabase!.auth.signInWithPassword({ email, password });
-    if (failure) setError(failure.message);
+    const failure = await task();
     setBusy(false);
+    if (failure) setError(failure.message);
+    else done?.();
+  };
+  const sendCode = () => run(
+    async () => (await supabase!.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: false, emailRedirectTo: `${window.location.origin}/admin` } })).error,
+    () => { setStep("token"); setInfo(`We emailed ${email.trim()}. Enter the 6-digit code, or just click the sign-in link in that email.`); },
+  );
+  const onSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    if (mode === "password") return void run(async () => (await supabase!.auth.signInWithPassword({ email, password })).error);
+    if (step === "email") return void sendCode();
+    void run(async () => (await supabase!.auth.verifyOtp({ email: email.trim(), token: token.trim(), type: "email" })).error);
   };
 
   return (
@@ -92,11 +107,25 @@ function Login() {
       <h1 className="font-display text-2xl font-extrabold">Welcome back</h1>
       <p className="mt-1 text-sm text-muted-foreground">Sign in to manage The Times Academy website.</p>
       <form onSubmit={onSubmit} className="mt-6 space-y-4">
-        <Input type="email" required autoComplete="username" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className="h-12 rounded-2xl" />
-        <Input type="password" required autoComplete="current-password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} className="h-12 rounded-2xl" />
+        <Input type="email" required autoComplete="username" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} disabled={mode === "code" && step === "token"} className="h-12 rounded-2xl" />
+        {mode === "password" && <Input type="password" required autoComplete="current-password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} className="h-12 rounded-2xl" />}
+        {mode === "code" && step === "token" && (
+          <>
+            <Input inputMode="numeric" autoComplete="one-time-code" required pattern="\d{6,8}" maxLength={8} placeholder="Enter the code from your email" value={token} onChange={(e) => setToken(e.target.value.replace(/\D/g, ""))} className={cn("h-12 rounded-2xl text-center font-extrabold", token ? "text-lg tracking-[0.4em]" : "text-sm")} />
+            {info && <p className="text-sm text-muted-foreground">{info}</p>}
+          </>
+        )}
         {error && <p className="text-sm font-bold text-destructive">{error}</p>}
-        <Button type="submit" variant="academy" size="lg" className="w-full" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</Button>
+        <Button type="submit" variant="academy" size="lg" className="w-full" disabled={busy}>
+          {busy ? "Please wait…" : mode === "password" ? "Sign in" : step === "email" ? "Email me a code" : "Verify & sign in"}
+        </Button>
       </form>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm font-bold text-primary">
+        <button type="button" onClick={() => { setMode(mode === "password" ? "code" : "password"); setStep("email"); setToken(""); setError(""); setInfo(""); }}>
+          {mode === "password" ? "Sign in with an email code" : "Use password instead"}
+        </button>
+        {mode === "code" && step === "token" && <button type="button" disabled={busy} onClick={() => void sendCode()}>Resend code</button>}
+      </div>
     </Card>
   );
 }
@@ -166,6 +195,7 @@ const tabPanels: Array<[string, Array<keyof SiteContent>]> = [
 function Dashboard() {
   const [tab, setTab] = useState("queries");
   const [open, setOpen] = useState(false);
+  const [pwOpen, setPwOpen] = useState(false);
   const current = tabs.find(([value]) => value === tab)!;
   const choose = (value: string) => { setTab(value); setOpen(false); window.scrollTo({ top: 0 }); };
   const ghost = "justify-start text-secondary-foreground hover:bg-secondary-foreground/10 hover:text-secondary-foreground";
@@ -195,9 +225,11 @@ function Dashboard() {
         </nav>
         <div className="flex flex-col gap-1 border-t border-secondary-foreground/10 p-3">
           <Button asChild variant="ghost" size="sm" className={ghost}><Link to="/"><ExternalLink /> View site</Link></Button>
+          <Button variant="ghost" size="sm" className={ghost} onClick={() => { setOpen(false); setPwOpen(true); }}><KeyRound /> Change password</Button>
           <Button variant="ghost" size="sm" className={ghost} onClick={() => supabase?.auth.signOut()}><LogOut /> Sign out</Button>
         </div>
       </aside>
+      <ChangePassword open={pwOpen} onOpenChange={setPwOpen} />
       <main className="min-w-0 p-4 sm:p-8">
         <h1 className="mb-6 hidden font-display text-3xl font-extrabold lg:block">{current[1]}</h1>
         {tab === "queries" && <Queries />}
@@ -213,12 +245,70 @@ function Dashboard() {
   );
 }
 
+function ChangePassword({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const [oldPassword, setOldPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+
+  const close = (next: boolean) => {
+    onOpenChange(next);
+    if (!next) { setOldPassword(""); setNewPassword(""); setConfirm(""); setError(""); setDone(false); }
+  };
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    setError("");
+    if (newPassword.length < 8) return setError("New password must be at least 8 characters.");
+    if (newPassword !== confirm) return setError("New passwords do not match.");
+    if (newPassword === oldPassword) return setError("New password must be different from the old one.");
+    setBusy(true);
+    const { data: { user } } = await supabase!.auth.getUser();
+    // Verify the old password on a separate client so the current session is untouched.
+    const { error: wrong } = await signupClient!.auth.signInWithPassword({ email: user?.email ?? "", password: oldPassword });
+    if (wrong) { setBusy(false); return setError("Old password is incorrect."); }
+    const { error: failure } = await supabase!.auth.updateUser({ password: newPassword });
+    setBusy(false);
+    if (failure) return setError(failure.message);
+    setDone(true);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={close}>
+      <DialogContent className="rounded-3xl sm:max-w-md">
+        {done ? (
+          <div className="py-4 text-center">
+            <div className="mx-auto mb-4 grid size-14 place-items-center rounded-full bg-emerald-100 text-emerald-600"><KeyRound className="size-7" /></div>
+            <DialogTitle className="font-display text-2xl font-extrabold">Password updated</DialogTitle>
+            <DialogDescription className="mt-2">Your password has been changed. Use it the next time you sign in.</DialogDescription>
+            <Button variant="academy" className="mt-6 w-full" onClick={() => close(false)}>Done</Button>
+          </div>
+        ) : (
+          <>
+            <DialogHeader>
+              <DialogTitle className="font-display text-2xl font-extrabold">Change password</DialogTitle>
+              <DialogDescription>Enter your current password first, then choose a new one.</DialogDescription>
+            </DialogHeader>
+            <form onSubmit={submit} className="space-y-3">
+              <Input type="password" required autoComplete="current-password" placeholder="Old password" value={oldPassword} onChange={(e) => setOldPassword(e.target.value)} className="rounded-xl" />
+              <Input type="password" required minLength={8} autoComplete="new-password" placeholder="New password (min 8)" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="rounded-xl" />
+              <Input type="password" required autoComplete="new-password" placeholder="Confirm new password" value={confirm} onChange={(e) => setConfirm(e.target.value)} className="rounded-xl" />
+              {error && <p className="text-sm font-bold text-destructive">{error}</p>}
+              <Button type="submit" variant="academy" className="w-full" disabled={busy}>{busy ? "Updating…" : "Update password"}</Button>
+            </form>
+          </>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 type Admin = { user_id: string; email: string };
 
 function Team() {
   const [admins, setAdmins] = useState<Admin[] | null>(null);
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -234,16 +324,14 @@ function Team() {
     setBusy(true);
     setMessage(null);
     const address = email.trim().toLowerCase();
-    // With a password: create the account first (on a separate client so this admin stays signed in). Without: grant an existing account.
-    if (password) {
-      const { error } = await signupClient!.auth.signUp({ email: address, password });
-      if (error) { setBusy(false); return setMessage({ ok: false, text: error.message }); }
-    }
+    // Sends a one-time code to the new admin (creating their account if needed) on a separate client, so this admin stays signed in.
+    const { error: otpError } = await signupClient!.auth.signInWithOtp({ email: address, options: { shouldCreateUser: true, emailRedirectTo: `${window.location.origin}/admin` } });
+    if (otpError) { setBusy(false); return setMessage({ ok: false, text: otpError.message }); }
     const { error } = await supabase!.rpc("add_admin", { p_email: address });
     setBusy(false);
     if (error) return setMessage({ ok: false, text: error.message });
-    setEmail(""); setPassword("");
-    setMessage({ ok: true, text: password ? "Admin added. If email confirmation is on, they must confirm their email before signing in." : "Admin access granted." });
+    setEmail("");
+    setMessage({ ok: true, text: `Admin added. A verification email was sent to ${address}. They click the link in it (or enter the code on the login page if your template shows one).` });
     void load();
   };
   const remove = async (admin: Admin) => {
@@ -272,10 +360,9 @@ function Team() {
       <form onSubmit={add} className="space-y-3 self-start rounded-3xl border border-border bg-paper p-4 shadow-sm sm:p-6">
         <h2 className="font-display text-xl font-extrabold">Add an admin</h2>
         <Input type="email" required placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className="rounded-xl bg-surface" />
-        <Input type="password" minLength={8} autoComplete="new-password" placeholder="Password for a new account (min 8)" value={password} onChange={(e) => setPassword(e.target.value)} className="rounded-xl bg-surface" />
-        <p className="text-xs text-muted-foreground">Leave the password empty to give admin access to someone who already has an account.</p>
+        <p className="text-xs text-muted-foreground">We email them a verification link (and a code, if your email template includes one) that signs them in.</p>
         {message && <p className={cn("rounded-xl px-4 py-2 text-sm font-bold", message.ok ? "bg-emerald-50 text-emerald-700" : "bg-destructive/10 text-destructive")}>{message.text}</p>}
-        <Button type="submit" variant="academy" className="w-full" disabled={busy}><UserPlus /> {busy ? "Adding…" : "Add admin"}</Button>
+        <Button type="submit" variant="academy" className="w-full" disabled={busy}><UserPlus /> {busy ? "Sending code…" : "Add admin & send code"}</Button>
       </form>
     </div>
   );

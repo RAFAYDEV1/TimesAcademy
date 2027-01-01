@@ -76,7 +76,7 @@ declare uid uuid;
 begin
   if not public.is_admin() then raise exception 'Not allowed'; end if;
   select id into uid from auth.users where lower(email) = lower(trim(p_email));
-  if uid is null then raise exception 'No account with that email. Create it with a password first.'; end if;
+  if uid is null then raise exception 'No account with that email.'; end if;
   insert into public.admins (user_id) values (uid) on conflict do nothing;
 end
 $$;
